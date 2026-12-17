@@ -1,0 +1,11 @@
+import type { ConstructorEscenario3D } from './ContratoEscenario3D';
+import { crearEscenarioRiobamba3D } from './riobamba/escenario3D';
+import { obtenerEscenarioActivo } from './escenarioActivo';
+import type { IdEscenario } from './escenarioActivo';
+
+const constructores:Record<IdEscenario,ConstructorEscenario3D>={riobamba:crearEscenarioRiobamba3D};
+export const crearEscenario3DActivo:ConstructorEscenario3D=(escena,recursos,texturas)=>{
+  const constructor=constructores[obtenerEscenarioActivo().id as IdEscenario];
+  if(!constructor)throw new Error('Escenario 3D no registrado');
+  return constructor(escena,recursos,texturas);
+};

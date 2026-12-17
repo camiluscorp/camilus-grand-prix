@@ -1,0 +1,70 @@
+import { esDispositivoTactil } from '../../utilidades/dispositivo';
+import * as T from 'three';
+import { ajustesGraficos } from '../../constantes/configuracionPartida';
+import { Recursos3D } from './visual';
+import { texturasUrbanas } from './texturas';
+import { crearMonoplaza } from './monoplaza3D';
+import { crearEscenario3DActivo } from '../../escenarios/escenario3DActivo';
+import { obtenerRivales } from '../rivales/estadoRivales';
+import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
+import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
+import { obtenerObstaculos,obtenerPenalizaciones } from '../obstaculos/estadoObstaculos';
+import { OBSTACULOS } from '../../constantes/obstaculos';
+import { CARRERA } from '../../constantes/carrera';
+
+export function crearMotor3D(canvas:HTMLCanvasElement){
+  const tactil=esDispositivoTactil();
+  const calidad=ajustesGraficos.calidad;
+  const escala=calidad === 'bajo' ? .60 : calidad === 'medio' ? (tactil ? .75 : .85) : 1;
+  const renderer=new T.WebGLRenderer({antialias:calidad==='alto'||(!tactil&&calidad==='medio'),powerPreference:tactil&&calidad!=='alto'?'low-power':'high-performance'});
+  // Reducir la resolución 3D, conservando el canvas HUD a 1280×720.
+  renderer.setPixelRatio(1);renderer.setSize(Math.round(canvas.width*escala),Math.round(canvas.height*escala),false);
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  renderer.shadowMap.enabled=ajustesGraficos.calidad!=='bajo';renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const escena=new T.Scene(),recursos=new Recursos3D(),texturas=texturasUrbanas(recursos);
+  escena.fog=new T.Fog('#b7d1e4',110,600);
+  escena.add(new T.HemisphereLight('#d7eaff','#a99c84',2.0));
+  const sol=new T.DirectionalLight('#fff0d3',3.0);escena.add(sol,sol.target);sol.castShadow=true;
+  sol.shadow.mapSize.set(ajustesGraficos.calidad==='alto'?2048:1024,ajustesGraficos.calidad==='alto'?2048:1024);sol.shadow.camera.left=-35;sol.shadow.camera.right=35;sol.shadow.camera.top=35;sol.shadow.camera.bottom=-35;
+  sol.shadow.camera.near=1;sol.shadow.camera.far=160;sol.shadow.normalBias=.035;sol.shadow.bias=-.00035;sol.shadow.radius=2;
+  const cam=new T.PerspectiveCamera(53,canvas.width/canvas.height,.08,8500);
+  const escenario=crearEscenario3DActivo(escena,recursos,texturas);
+  const jugador=crearMonoplaza(recursos,CARRERA.jugador.color,'#ffffff',CARRERA.jugador.nombre,texturas.contacto);escena.add(jugador);
+  const autos=new Map<number,T.Group>();
+  function colocar(g:T.Group,d:number,l:number){const p=escenario.pose(d,l*7);g.position.set(p.x,.005,p.z);g.rotation.y=-p.ang-Math.PI/2;
+    for(const rueda of g.children)if(rueda.name==="rueda")rueda.rotation.x=-(d/40)%(Math.PI*2);
+    return p;}
+  const destino=new T.Vector3(),foco=new T.Vector3();
+  return {
+    dibujar(ctx:CanvasRenderingContext2D,estado:EstadoRenderizado,luces=0){
+      if(renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
+      const p=colocar(jugador,estado.posicion,estado.posicionLateral);
+      escenario.actualizar(estado.posicion,luces,obtenerObstaculos(estado));
+      const rivales=obtenerRivales(estado);
+      for(const rival of rivales){
+        let g=autos.get(rival.id);if(!g){g=crearMonoplaza(recursos,rival.color,rival.colorSecundario,String(rival.id),texturas.contacto);autos.set(rival.id,g);escena.add(g);}
+        colocar(g,rival.posicion,rival.posicionLateral);
+      }
+      // Cámara de persecución baja, cercana al auto: perspectiva real, sin
+      // sustituir las coordenadas ni la dirección del modelo de conducción.
+      const dx=Math.cos(p.ang),dz=Math.sin(p.ang);
+      const penalizacion=obtenerPenalizaciones(estado);
+      const tiempoImpacto=OBSTACULOS.segundosAviso-penalizacion.aviso;
+      const sacudida=penalizacion.ultimo==='bache'&&tiempoImpacto<.45?Math.sin(tiempoImpacto*38)*.19*(1-tiempoImpacto/.45):0;
+      destino.set(p.x-dx*7.2,2.75+sacudida,p.z-dz*7.2);
+      foco.set(p.x+dx*20,1.65,p.z+dz*20);
+      // La cámara acompaña la posición sin retraso longitudinal: el auto no
+      // encoge al acelerar ni al bajar la frecuencia de renderizado.
+      cam.position.copy(destino);cam.lookAt(foco);
+      sol.target.position.set(p.x+dx*10,0,p.z+dz*10);
+      sol.position.copy(sol.target.position).add(new T.Vector3(-35,65,-27));sol.target.updateMatrixWorld();
+      renderer.render(escena,cam);ctx.drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
+      obtenerEscenarioActivo().dibujarMinimapa(ctx,estado.posicion,canvas.width,canvas.height,rivales);
+    },
+    cerrar(){
+      const geometrias=new Set<T.BufferGeometry>(),materiales=new Set<T.Material>(),mapas=new Set<T.Texture>();
+      escena.traverse(o=>{if(o instanceof T.Mesh){geometrias.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materiales.add(m);const mat=m as T.MeshStandardMaterial;if(mat.map)mapas.add(mat.map);}}});
+      mapas.forEach(t=>t.dispose());materiales.forEach(m=>m.dispose());geometrias.forEach(g=>g.dispose());recursos.liberar();renderer.dispose();renderer.forceContextLoss();
+    }
+  };
+}

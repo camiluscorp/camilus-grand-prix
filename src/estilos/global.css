@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, Arial, Helvetica, sans-serif;
+
+  color: #e2e8f0;
+  background-color: #0f172a;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+}
+/* Controles por puntero: no bloquear el zoom ni el desplazamiento del menú. */
+.controles-conduccion { display:flex; justify-content:space-between; gap:12px; padding:12px; border-top:1px solid #334155; background:#111827; }
+.grupo-direccion,.grupo-pedales {display:flex;gap:8px;min-width:0;}
+.pedal {display:flex;align-items:center;justify-content:center;gap:6px;min-height:54px;min-width:76px;padding:10px 14px;border-radius:12px;color:white;background:#334155;border:1px solid #64748b;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-weight:700;font-size:13px;}
+.pedal-acelerar {background:#166534;border-color:#4ade80;}
+.pedal-frenar {background:#991b1b;border-color:#f87171;}
+.pedal-activo {outline:2px solid #e2e8f0;outline-offset:-3px;filter:brightness(1.4);}
+.pedal:disabled {opacity:.38;}
+.barra-movil {display:none;}
+@media (any-pointer:coarse), (max-width:640px) {
+ .app-en-carrera .cabecera-app,.app-en-carrera .volver-escritorio {display:none;}
+ .app-en-carrera .contenido-app {padding:0;}
+ .pantalla-carrera {display:flex;flex-direction:column;border-radius:0;border:0;}
+ .zona-juego {background:#020617;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);}
+ .barra-movil {display:flex;flex-direction:column;gap:6px;padding:6px 8px;color:#e2e8f0;}
+ .estado-movil {display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;font-variant-numeric:tabular-nums;}
+ .acciones-movil {display:flex;gap:6px;align-items:stretch;}
+ .acciones-movil button {display:flex;justify-content:center;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:6px 9px;background:#334155;border-radius:8px;font-weight:700;font-size:12px;touch-action:manipulation;}
+ .acciones-movil .accion-reparar {flex:1;background:#166534;color:white;}
+ .acciones-movil .accion-pausa {background:#92400e;flex:1;}
+ .acciones-movil button:disabled {opacity:.45;}
+ .zona-conduccion {position:relative;}
+ .controles-conduccion {gap:8px;padding:8px 6px max(8px,env(safe-area-inset-bottom));}
+ .grupo-direccion,.grupo-pedales {flex:1;gap:5px;}
+ .pedal {flex:1;min-width:0;min-height:62px;padding:6px;flex-direction:column;gap:2px;font-size:10px;}
+ .vista-pista .fps-carrera {display:none;}
+ .vista-pista .velocidad-pista,.vista-pista .marcha-pista {padding:5px;bottom:4px;}
+ .vista-pista .velocidad-pista span.text-2xl,.vista-pista .marcha-pista p.text-3xl {font-size:22px;line-height:1.05;}
+ .vista-pista .velocidad-pista [role=progressbar] {width:48px;margin-top:3px;}
+ .detalle-carrera {min-width:0;}
+ .detalle-carrera [aria-label=Penalizaciones] {flex-wrap:wrap;}
+ .detalle-carrera [aria-label=Penalizaciones] .flex {flex-wrap:wrap;}
+ .app-gp:not(.app-en-carrera) .contenido-app {padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));}
+}
+@media (orientation:landscape) and (max-height:600px) and (any-pointer:coarse),
+       (orientation:landscape) and (max-height:450px) and (max-width:640px) {
+ .barra-movil {flex-direction:row;align-items:center;justify-content:space-between;min-height:48px;}
+ .estado-movil {flex:1;justify-content:flex-start;gap:4px 12px;}
+ .acciones-movil {flex-shrink:0;}
+ .zona-conduccion {min-height:calc(100vh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;padding:0 81px max(6px,env(safe-area-inset-bottom));}
+ .vista-pista {width:min(100%,calc((100vh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));width:min(100%,calc((100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));}
+ .controles-conduccion {position:absolute;inset:0;pointer-events:none;background:transparent;border:0;padding:0;}
+ .grupo-direccion,.grupo-pedales {position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;width:74px;pointer-events:auto;}
+ .grupo-direccion {left:3px;} .grupo-pedales {right:3px;}
+ .pedal {min-height:58px;flex:0 0 auto;width:100%;}
+}
+.luces-movil {display:flex;align-items:center;gap:3px;min-height:14px;}
+.luces-movil i {display:block;width:9px;height:9px;border-radius:50%;background:#54282a;border:1px solid #a64a4e;}
+.luces-movil i.luz-encendida {background:#ff414d;box-shadow:0 0 4px #ff414d;}
+@media (max-width:640px) {
+ .garaje-gp {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+ .garaje-gp button>div:last-child {padding:8px 5px;flex-direction:column;align-items:flex-start;font-size:12px;gap:4px;}
+ .garaje-gp button>div:first-child {padding:2px;}
+ .menu-gp header {padding:32px 16px;}
+ .menu-gp header h2 {font-size:clamp(34px,10vw,48px);}
+}
+
+/* Trazado real y guía de controles, reutilizables para cualquier circuito. */
+.mapa-circuito {background:radial-gradient(ellipse at center,#1e334b,#111827 74%);padding:8px 12px 12px;}
+.mapa-circuito svg {display:block;width:100%;height:auto;max-height:240px;}
+.leyenda-circuito {display:flex;flex-wrap:wrap;justify-content:center;gap:7px 10px;color:#cbd5e1;font-size:11px;}
+.leyenda-circuito span {display:inline-flex;align-items:center;gap:4px;}
+.leyenda-circuito i {display:inline-block;width:10px;height:10px;flex:none;border-radius:2px;}
+.leyenda-circuito .damero-circuito {background:conic-gradient(#f8fafc 25%,#020617 0 50%,#f8fafc 0 75%,#020617 0);background-size:6px 6px;border:1px solid #94a3b8;}
+.guia-controles {background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;}
+.guia-compacta {border-radius:0;border-width:1px 0 0;}
+.guia-columnas {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;}
+.guia-plataforma {background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;min-width:0;}
+.guia-plataforma h4 {display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-bottom:8px;color:#e2e8f0;}
+.guia-fila {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #253347;font-size:13px;color:#cbd5e1;}
+.guia-teclas {display:flex;gap:4px;flex-shrink:0;}
+.guia-teclas kbd {display:inline-flex;align-items:center;justify-content:center;min-width:30px;min-height:28px;padding:2px 6px;border:1px solid #64748b;border-bottom-width:3px;background:#263448;border-radius:5px;color:white;font-weight:700;}
+.guia-boton {display:flex;gap:5px;align-items:center;font-weight:600;white-space:nowrap;}
+.guia-consejos {display:grid;gap:6px;margin-top:12px;font-size:13px;color:#cbd5e1;}
+.guia-consejos strong {color:#f1f5f9;}
+/* Avisos por encima de la escena; no capturan clics ni bloquean los mandos. */
+.aviso-carrera {pointer-events:none;position:absolute;z-index:12;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:59%;display:flex;align-items:center;gap:12px;padding:11px 20px;border:2px solid;border-radius:12px;box-shadow:0 5px 18px #0008;line-height:1.15;}
+.aviso-peligro {background:#fbbf24;color:#211600;border-color:#fff1a9;}
+.aviso-urgente {background:#fb923c;color:#281205;border-color:#ffd4ab;}
+.aviso-impacto {background:#991b1b;color:white;border-color:#fca5a5;}
+.aviso-icono {width:32px;height:32px;flex-shrink:0;}
+.aviso-texto {display:flex;flex-direction:column;gap:3px;min-width:0;}
+.aviso-titulo {font-size:clamp(18px,2.15vw,29px);font-weight:900;letter-spacing:.01em;}
+.aviso-nombre {font-size:clamp(16px,1.7vw,23px);font-weight:700;}
+.aviso-distancia {font-size:1.22em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:8px;}
+.aviso-restantes {font-size:clamp(13px,1.3vw,18px);font-weight:700;}
+@media (max-width:640px) {
+ .guia-columnas {grid-template-columns:1fr;}
+ .guia-controles {padding:12px;}
+ .guia-fila {font-size:12px;}
+}
+@media (any-pointer:coarse),(max-width:640px) {
+ .aviso-carrera {top:4px;left:5px;transform:none;max-width:76%;gap:6px;padding:6px 9px;border-radius:8px;}
+ .aviso-icono {width:24px;height:24px;}
+ .aviso-titulo {font-size:clamp(14px,4vw,19px);}
+ .aviso-nombre {font-size:clamp(14px,3.5vw,18px);}
+ .aviso-distancia {margin-left:4px;}
+ .aviso-restantes {font-size:12px;}
+}
+
+/* Menú unificado y guía visual del piloto. */
+.boton-menu-gp {display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #64748b;border-radius:9px;background:#334155;color:white;}
+.dialogo-gp {position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid #64748b;border-radius:16px;background:#111827;color:#e2e8f0;box-shadow:0 20px 70px #0009;}
+.dialogo-gp::backdrop {background:#020617bb;}
+.dialogo-gp header {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #334155;}
+.dialogo-gp header h2 {font-size:20px;font-weight:800;}
+.dialogo-gp header button {display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:8px;background:#334155;}
+.opcion-menu-gp {display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px;text-align:left;border-bottom:1px solid #334155;font-weight:700;}
+.opcion-menu-gp:hover {background:#263448;}
+.audio-menu-gp {padding:12px;border-bottom:1px solid #334155;}
+.audio-menu-gp label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;}
+.audio-menu-gp input {width:100%;accent-color:#ef4444;}
+.audio-menu-gp button {margin-top:8px;padding:8px 12px;border-radius:8px;background:#334155;}
+.dialogo-ayuda-gp {width:min(780px,calc(100% - 24px));}
+.guia-controles {border-color:#64748b;background:linear-gradient(135deg,#26364d,#111827);}
+.guia-titulo {display:flex;align-items:center;gap:14px;padding:8px 0 12px;color:#f87171;}
+.guia-titulo p {font-size:11px;letter-spacing:.15em;font-weight:800;}
+.guia-titulo h3 {font-size:clamp(20px,3vw,28px);font-weight:900;color:white;}
+.guia-titulo span {font-size:13px;color:#cbd5e1;}
+.guia-visual-teclado,.guia-visual-movil {height:100px;display:flex;align-items:center;justify-content:center;gap:5px;background:#182438;border-radius:10px;margin:10px 0;}
+.guia-visual-teclado {flex-direction:column;}
+.guia-visual-teclado div {display:flex;gap:5px;}
+.guia-visual-teclado kbd {display:grid;place-items:center;width:34px;height:34px;border:1px solid #94a3b8;border-bottom:4px solid #64748b;border-radius:6px;background:#334155;color:white;font-weight:800;}
+.guia-visual-movil {border:2px solid #64748b;justify-content:space-around;}
+.guia-visual-movil div {display:flex;gap:4px;}
+.guia-visual-movil svg {width:30px;height:30px;padding:5px;background:#334155;border-radius:7px;}
+.guia-visual-movil div:last-child svg:first-child {background:#166534;}
+.guia-visual-movil div:last-child svg:last-child {background:#991b1b;}
+.guia-alerta {display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #f59e0b;border-radius:8px;background:#422006;color:#fde68a;}
+.guia-alerta svg {flex-shrink:0;}
+@media (any-pointer:coarse),(max-width:640px) {.menu-escritorio {display:none;}}
+
+/* 2.6.4: cabecera, pista y telemetría inferior en orden natural. */
+@media (any-pointer:coarse), (max-width:640px) {
+ .encabezado-carrera {display:none;}
+ .detalle-carrera [aria-label=Penalizaciones] {justify-content:space-between;}
+}
+
+/* 2.6.5: una sola cabecera durante la carrera. */
+.app-en-carrera .contenido-app {padding-top:8px;padding-bottom:12px;}
+.cabecera-carrera-unificada {display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid #334155;background:#1e293b;min-width:0;}
+.marca-carrera {display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.marca-carrera-icono {display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#ef44441a;}
+.marca-carrera h1 {font-size:18px;font-weight:800;font-style:italic;line-height:1.1;white-space:nowrap;}
+.marca-carrera h1 span {color:#ef4444;}
+.marca-carrera p {font-size:9px;text-transform:uppercase;letter-spacing:.16em;color:#94a3b8;}
+.titulo-circuito {flex:1;min-width:0;border-left:1px solid #475569;padding-left:14px;}
+.titulo-circuito h2 {font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.2;}
+.titulo-circuito p {font-size:11px;color:#94a3b8;}
+.version-carrera {font-size:10px;color:#94a3b8;border:1px solid #475569;border-radius:5px;padding:3px 6px;white-space:nowrap;}
+.cabecera-carrera-unificada .boton-menu-gp {flex-shrink:0;}
+@media (any-pointer:coarse),(max-width:640px) {
+ .app-en-carrera .contenido-app {padding:0;}
+ .cabecera-carrera-unificada {display:flex;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));padding-top:max(4px,env(safe-area-inset-top));}
+ .marca-carrera-icono {display:none;}
+ .marca-carrera h1 {font-size:14px;}
+ .marca-carrera p {display:none;}
+ .titulo-circuito {padding-left:8px;}
+ .titulo-circuito h2 {font-size:12px;}
+ .titulo-circuito p {font-size:10px;}
+ .version-carrera {display:none;}
+ .zona-juego {padding-top:0;}
+}
+@media (orientation:landscape) and (max-height:600px) and (any-pointer:coarse), (orientation:landscape) and (max-height:450px) and (max-width:640px) {
+ .zona-conduccion {min-height:calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+ .vista-pista {width:min(100%,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));}
+}
