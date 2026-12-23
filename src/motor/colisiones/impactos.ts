@@ -1,5 +1,6 @@
 import { COLISIONES as C } from '../../constantes/colisiones';
 import { CONDUCCION } from '../../constantes/conduccion';
+import { COMODINES, cantidadComodines } from '../../constantes/comodines';
 import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import { calcularMarcha } from '../fisica';
@@ -73,4 +74,11 @@ export function repararMonoplaza(v: Vehiculo, puntos: number): boolean {
  if (s.danos <= 0 || puntos <= 0) return false;
  s.danos = Math.max(0, s.danos - puntos);
  return true;
+}
+
+/** Reparación instantánea: a diferencia del servicio de pits, solo se permite
+ * en los circuitos ficticios y con un comodín disponible. */
+export function repararConComodin(v: Vehiculo, disponibles: number): boolean {
+  if (cantidadComodines(obtenerEscenarioActivo()) === 0 || disponibles <= 0) return false;
+  return repararMonoplaza(v, COMODINES.recuperacion);
 }

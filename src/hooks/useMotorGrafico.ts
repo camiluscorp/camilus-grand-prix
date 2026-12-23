@@ -2,8 +2,8 @@ import { obtenerVistaPits, solicitarPits, esPitsAsistido } from "../motor/pits/p
 import { crearAudioCarrera } from "../motor/sonido/audioCarrera";
 import { crearMotor3D } from "../motor/tresD/motor3D";
 import { obtenerPenalizaciones } from "../motor/obstaculos/estadoObstaculos";
-import { COMODINES } from "../constantes/comodines";
-import { obtenerDanos, repararMonoplaza } from "../motor/colisiones/impactos";
+import { cantidadComodines } from "../constantes/comodines";
+import { obtenerDanos, repararConComodin } from "../motor/colisiones/impactos";
 import {
   useCallback,
   useEffect,
@@ -121,11 +121,11 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
   const pedirPits=useCallback(()=>{if(estadoRef.current==="ejecutando"&&solicitarPits(renderizadoRef.current))setPits(obtenerVistaPits(renderizadoRef.current));},[]);
   const [carrera, setCarrera] = useState(() => obtenerEstadisticasCarrera(renderizadoRef.current));
 
-  const comodinesRef = useRef(COMODINES.cantidad);
-  const [comodines, setComodines] = useState(COMODINES.cantidad);
+  const comodinesRef = useRef(cantidadComodines(obtenerEscenarioActivo()));
+  const [comodines, setComodines] = useState(() => cantidadComodines(obtenerEscenarioActivo()));
   const usarComodin = useCallback(() => {
     if (estadoRef.current !== "ejecutando" || salidaRef.current < CARRERA.segundosSalida || comodinesRef.current <= 0 || esPitsAsistido(renderizadoRef.current)) return;
-    if (!repararMonoplaza(renderizadoRef.current, COMODINES.recuperacion)) return;
+    if (!repararConComodin(renderizadoRef.current, comodinesRef.current)) return;
     comodinesRef.current--;
     setComodines(comodinesRef.current);
     setEstadisticas(a => ({...a, danos: obtenerDanos(renderizadoRef.current)}));
@@ -178,8 +178,8 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
 
     limpiarControles();
 
-    comodinesRef.current = COMODINES.cantidad;
-    setComodines(COMODINES.cantidad);
+    comodinesRef.current = cantidadComodines(obtenerEscenarioActivo());
+    setComodines(comodinesRef.current);
     salidaRef.current = 0;
     setSenalMovil(obtenerSenalSalida(0,0,false));
     ambienteRef.current = 0;
@@ -225,7 +225,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
       if (document.querySelector("dialog[open]")) return;
 
       if(evento.code==="KeyP"&&estadoRef.current==="ejecutando"){evento.preventDefault();if(!evento.repeat)pedirPits();return;}
-      if (evento.code === "KeyR" && estadoRef.current === "ejecutando") {
+      if (evento.code === "KeyR" && estadoRef.current === "ejecutando" && cantidadComodines(obtenerEscenarioActivo()) > 0) {
         evento.preventDefault();
         if (!evento.repeat) usarComodin();
         return;

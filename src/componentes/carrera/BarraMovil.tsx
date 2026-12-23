@@ -1,7 +1,7 @@
 import type { SenalSalida } from '../../motor/carrera/semaforoSalida';
 import { Pause, Play, Wrench, RotateCcw, Flag } from 'lucide-react';
 interface Props {
- senal:SenalSalida; activa:boolean; estado:string; comodines:number; danos:number; repararDisponible:boolean;
+ senal:SenalSalida; activa:boolean; estado:string; comodines:number; danos:number; repararDisponible:boolean; permitirComodines:boolean;
  vuelta:number; vueltas:number; puesto:number; participantes:number; restantes:number;
  pits?:{paradas:number;solicitado:boolean;disponible:boolean}; pedirPits?:()=>void;
  reparar:()=>void; alternar:()=>void; reiniciar:()=>void;
@@ -19,7 +19,7 @@ export default function BarraMovil(p:Props) {
   </div>
   <div className="acciones-movil">
    <button type="button" className="accion-pausa" onClick={p.alternar} aria-label={p.activa?'Pausar carrera':p.estado==='finalizado'?'Nueva carrera':'Iniciar o continuar carrera'}>{p.activa?<Pause size={18}/>:<Play size={18}/>}<span>{p.activa?'Pausa':p.estado==='finalizado'?'Nueva':p.estado==='pausado'?'Seguir':'Iniciar'}</span></button>
-   <button type="button" className="accion-reparar" disabled={!p.repararDisponible} onClick={p.reparar} aria-label={`Reparar monoplaza, ${p.comodines} comodines disponibles`}><Wrench size={18}/><span>Reparar · {p.comodines}</span></button>
+   {p.permitirComodines&&<button type="button" className="accion-reparar" disabled={!p.repararDisponible} onClick={p.reparar} aria-label={`Reparar monoplaza, ${p.comodines} comodines disponibles`}><Wrench size={18}/><span>Reparar · {p.comodines}</span></button>}
    {p.pits&&<button type="button" className="accion-pits" disabled={!p.pits.disponible} onClick={p.pedirPits} aria-label={p.pits.solicitado?"Cancelar solicitud de pits":"Solicitar pits"}><Flag size={17}/><span>{p.pits.solicitado?"Cancelar":"Pits"}</span></button>}
    <button type="button" disabled={p.estado==='detenido'} onClick={p.reiniciar} aria-label="Reiniciar carrera"><RotateCcw size={18}/></button>
   </div>
