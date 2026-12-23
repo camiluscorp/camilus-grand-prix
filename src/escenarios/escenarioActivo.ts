@@ -1,14 +1,27 @@
 import type { ContratoEscenario } from './ContratoEscenario';
 import { escenarioRiobamba } from './riobamba';
+import { escenarioQuito } from './quito';
+import { escenarioTena } from './tena';
+import { escenarioGuayaquil } from './guayaquil';
+import { escenarioYahuarcocha } from './yahuarcocha';
+import { escenarioRiobambaUrbano } from './riobambaUrbano';
 
 export const ESCENARIOS = {
   riobamba: escenarioRiobamba,
+  quito: escenarioQuito,
+  tena: escenarioTena,
+  guayaquil: escenarioGuayaquil,
+  yahuarcocha: escenarioYahuarcocha,
+  riobambaUrbano: escenarioRiobambaUrbano,
 } as const satisfies Record<string, ContratoEscenario>;
 
 export type IdEscenario = keyof typeof ESCENARIOS;
 
-// Cuando existan más circuitos se podrá seleccionar el ID al comenzar una partida.
-const ID_ESCENARIO_ACTIVO: IdEscenario = 'riobamba';
+let ID_ESCENARIO_ACTIVO: IdEscenario = 'riobamba';
+
+export function seleccionarEscenario(id: IdEscenario): void {
+  ID_ESCENARIO_ACTIVO = id;
+}
 
 export function obtenerEscenarioActivo(): ContratoEscenario {
   return ESCENARIOS[ID_ESCENARIO_ACTIVO];

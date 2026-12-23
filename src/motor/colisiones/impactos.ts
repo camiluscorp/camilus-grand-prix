@@ -30,6 +30,7 @@ export function aplicarLimiteDanos(v: Vehiculo, maxima: number): void {
   v.velocidad = Math.min(v.velocidad, maxima * factor);
 }
 export function actualizarColisiones(estado: EstadoRenderizado, delta: number): void {
+  const asistido=!!estado.pits&&["aproximacion","entrada","servicio","salida"].includes(estado.pits.fase);
   const rivales = obtenerRivales(estado);
   const vehiculos: Vehiculo[] = [estado, ...rivales];
   const longitud = obtenerEscenarioActivo().longitud;
@@ -41,6 +42,7 @@ export function actualizarColisiones(estado: EstadoRenderizado, delta: number): 
     const a = vehiculos[i]!;
     for (let j = i + 1; j < vehiculos.length; j++) {
       const b = vehiculos[j]!;
+      if(asistido&&a===estado&&estado.posicionLateral>1.1)continue;
       if (Math.abs(distanciaRelativa(a.posicion, b.posicion, longitud)) >= C.longitudVehiculo ||
           Math.abs(a.posicionLateral - b.posicionLateral) >= C.anchoLateral) continue;
       if (obtenerSalud(a).espera > 0 || obtenerSalud(b).espera > 0) continue;
@@ -54,14 +56,14 @@ export function actualizarColisiones(estado: EstadoRenderizado, delta: number): 
       b.posicionLateral = Math.max(-.85, Math.min(.85, b.posicionLateral - signo * .15));
     }
   }
-  if (Math.abs(estado.posicionLateral) >= CONDUCCION.limiteDesplazamiento &&
+  if (!asistido && Math.abs(estado.posicionLateral) >= CONDUCCION.limiteDesplazamiento &&
       estado.velocidad >= C.velocidadMinimaBarrera && obtenerSalud(estado).espera === 0) {
     impacto(estado, Math.round(Math.min(25, 4 + estado.velocidad * .09)), .55);
     estado.posicionLateral = Math.sign(estado.posicionLateral) * 1.05;
   }
   aplicarLimiteDanos(estado, CONDUCCION.velocidadMaxima);
   for (const r of rivales) aplicarLimiteDanos(r, r.velocidadMaxima);
-  estado.fueraPista = Math.abs(estado.posicionLateral) > CONDUCCION.limitePista;
+  estado.fueraPista = !asistido && Math.abs(estado.posicionLateral) > CONDUCCION.limitePista;
   estado.marcha = calcularMarcha(estado.velocidad);
 }
 

@@ -1,3 +1,4 @@
+import { obtenerVistaPits, solicitarPits, esPitsAsistido } from "../motor/pits/pits";
 import { crearAudioCarrera } from "../motor/sonido/audioCarrera";
 import { crearMotor3D } from "../motor/tresD/motor3D";
 import { obtenerPenalizaciones } from "../motor/obstaculos/estadoObstaculos";
@@ -29,7 +30,7 @@ import type {
   EstadisticasMotor,
 } from "../modelos/MotorGrafico";
 
-const ESTADO_INICIAL: EstadoRenderizado = {
+const estadoInicial = ():EstadoRenderizado => ({
   posicion: posicionSalidaJugador(),
   velocidad: 0,
   curvatura: 0,
@@ -40,7 +41,7 @@ const ESTADO_INICIAL: EstadoRenderizado = {
   marcha: 1,
   fueraPista: false,
   frenando: false,
-};
+});
 
 const CONTROLES_INICIALES: ControlesConduccion = {
   acelerar: false,
@@ -93,7 +94,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
 
   const renderizadoRef =
     useRef<EstadoRenderizado>({
-      ...ESTADO_INICIAL,
+      ...estadoInicial(),
     });
 
   const controlesRef =
@@ -116,12 +117,14 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
     });
 
   const [penalizaciones,setPenalizaciones] = useState(() => obtenerPenalizaciones(renderizadoRef.current));
+  const [pits,setPits] = useState(()=>obtenerVistaPits(estadoInicial()));
+  const pedirPits=useCallback(()=>{if(estadoRef.current==="ejecutando"&&solicitarPits(renderizadoRef.current))setPits(obtenerVistaPits(renderizadoRef.current));},[]);
   const [carrera, setCarrera] = useState(() => obtenerEstadisticasCarrera(renderizadoRef.current));
 
   const comodinesRef = useRef(COMODINES.cantidad);
   const [comodines, setComodines] = useState(COMODINES.cantidad);
   const usarComodin = useCallback(() => {
-    if (estadoRef.current !== "ejecutando" || salidaRef.current < CARRERA.segundosSalida || comodinesRef.current <= 0) return;
+    if (estadoRef.current !== "ejecutando" || salidaRef.current < CARRERA.segundosSalida || comodinesRef.current <= 0 || esPitsAsistido(renderizadoRef.current)) return;
     if (!repararMonoplaza(renderizadoRef.current, COMODINES.recuperacion)) return;
     comodinesRef.current--;
     setComodines(comodinesRef.current);
@@ -186,12 +189,13 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
     estadoRef.current = "detenido";
 
     renderizadoRef.current = {
-      ...ESTADO_INICIAL,
+      ...estadoInicial(),
     };
 
     setEstado("detenido");
     setCarrera(obtenerEstadisticasCarrera(renderizadoRef.current));
     setPenalizaciones(obtenerPenalizaciones(renderizadoRef.current));
+    setPits(obtenerVistaPits(renderizadoRef.current));
 
     setEstadisticas({
       ...ESTADISTICAS_INICIALES,
@@ -220,6 +224,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
 
       if (document.querySelector("dialog[open]")) return;
 
+      if(evento.code==="KeyP"&&estadoRef.current==="ejecutando"){evento.preventDefault();if(!evento.repeat)pedirPits();return;}
       if (evento.code === "KeyR" && estadoRef.current === "ejecutando") {
         evento.preventDefault();
         if (!evento.repeat) usarComodin();
@@ -349,6 +354,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
     iniciar,
     pausar,
     usarComodin,
+    pedirPits,
     limpiarControles,
   ]);
 
@@ -502,6 +508,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
         ) {
           setCarrera(obtenerEstadisticasCarrera(renderizado));
           setPenalizaciones(obtenerPenalizaciones(renderizado));
+          setPits(obtenerVistaPits(renderizado));
 
           setEstadisticas({
             danos: obtenerDanos(renderizado),
@@ -554,7 +561,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
   }, [limpiarControles]);
 
   return {
-    senalMovil, comodines, usarComodin,
+    senalMovil, comodines, usarComodin, pits, pedirPits,
     volumen, setVolumen, silencio, setSilencio,
     canvasRef,
     estado,

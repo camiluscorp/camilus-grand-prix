@@ -23,7 +23,15 @@ export interface PuntoProyectado {
   escala: number;
 }
 
+export type FasePits = "solicitado" | "aproximacion" | "entrada" | "servicio" | "salida" | "libre";
+export interface EstadoPits {
+  fase:FasePits;
+  entradaAbsoluta:number;
+  segundos:number;
+  paradas:number;
+}
 export interface EstadoRenderizado {
+  pits?:EstadoPits;
   posicion: number;
   velocidad: number;
   curvatura: number;

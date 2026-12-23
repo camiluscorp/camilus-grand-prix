@@ -4,13 +4,17 @@ import type { TexturasUrbanas } from '../../motor/tresD/texturas';
 import { pose } from './ciudad3D';
 import { BOCACALLES_RIOBAMBA,CRUCES_RIOBAMBA } from './obstaculos';
 import { CIRCUITO_RIOBAMBA } from './configuracion';
+import type {PosicionEscenario3D} from '../ContratoEscenario3D';
+import type {PuntoObstaculo} from '../../modelos/Obstaculo';
 
-export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas) {
+export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas,
+  trazado:{pose:(d:number,l:number)=>PosicionEscenario3D;circuito:{longitud:number;posicionMeta:number};bocacalles:readonly PuntoObstaculo[];cruces:readonly PuntoObstaculo[]}={pose, circuito:CIRCUITO_RIOBAMBA, bocacalles:BOCACALLES_RIOBAMBA, cruces:CRUCES_RIOBAMBA}) {
+  const {pose,circuito:CIRCUITO_RIOBAMBA,bocacalles:BOCACALLES_RIOBAMBA,cruces:CRUCES_RIOBAMBA}=trazado;
   const total=CIRCUITO_RIOBAMBA.longitud, paso=200;
   type Datos={v:number[],uv:number[]};
   function segmento(datos:Datos,d:number,f:number,l:number,u:number,y:number,escala=2){
     const a=pose(d,l),b=pose(d,u),c=pose(f,l),e=pose(f,u);
-    datos.v.push(a.x,y,a.z,b.x,y,b.z,c.x,y,c.z,b.x,y,b.z,e.x,y,e.z,c.x,y,c.z);
+    datos.v.push(a.x,(a.y??0)+y,a.z,b.x,(b.y??0)+y,b.z,c.x,(c.y??0)+y,c.z,b.x,(b.y??0)+y,b.z,e.x,(e.y??0)+y,e.z,c.x,(c.y??0)+y,c.z);
     datos.uv.push(l/escala,d/100/escala,u/escala,d/100/escala,l/escala,f/100/escala,u/escala,d/100/escala,u/escala,f/100/escala,l/escala,f/100/escala);
   }
   function malla(datos:Datos,mat:T.MeshStandardMaterial){
@@ -32,7 +36,7 @@ export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas
       segmento(m,d,des,Math.min(lado*7,lado*7.32),Math.max(lado*7,lado*7.32),.125);
       // Frente vertical del bordillo.
       const x=pose(d,lado*7),z=pose(des,lado*7);
-      m.v.push(x.x,0,x.z,z.x,0,z.z,x.x,.125,x.z,z.x,0,z.z,z.x,.125,z.z,x.x,.125,x.z);
+      m.v.push(x.x,x.y??0,x.z,z.x,z.y??0,z.z,x.x,(x.y??0)+.125,x.z,z.x,z.y??0,z.z,z.x,(z.y??0)+.125,z.z,x.x,(x.y??0)+.125,x.z);
       m.uv.push(0,0,1,0,0,1,1,0,1,1,0,1);
     }malla(a,blanca);malla(b,roja);
     banda(lado*6.75-.075,lado*6.75+.075,.013,blanca);

@@ -32,7 +32,7 @@ import ControlesConduccion from "../controles/ControlesConduccion";
 export default function PantallaCarrera({ volumenInicial = .55, silencioInicial = false, onVolver }: { volumenInicial?: number; silencioInicial?: boolean; onVolver: () => void }) {
 
   const {
-    senalMovil, comodines, usarComodin,
+    senalMovil, comodines, usarComodin, pits, pedirPits,
     volumen, setVolumen, silencio, setSilencio,
     canvasRef,
     estado,
@@ -58,6 +58,9 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
   const desacelerando = estado === "desacelerando";
   const activa = ejecutando || desacelerando;
+  const asistido=!!pits&&["aproximacion","entrada","servicio","salida"].includes(pits.fase);
+  const etiquetaPits=pits?.fase==="solicitado"?`PITS solicitados · ${pits.distancia} m`:pits?.fase==="aproximacion"?"Aproximación automática · frenando":pits?.fase==="entrada"?"PIT LANE · máximo 80 km/h":pits?.fase==="servicio"?`Servicio · ${Math.ceil(pits.segundos)} s`:pits?.fase==="salida"?"Reincorporación automática":"";
+  const botonPits=pits?.fase==="solicitado"?"Cancelar pits · P":"Solicitar pits · P";
 
   const avisoPenalizacion = ejecutando && penalizaciones.aviso > 0 && penalizaciones.ultimo !== null;
   const avisoPeligro = ejecutando && estadisticas.velocidad > 0 && !avisoPenalizacion && penalizaciones.peligro !== null;
@@ -75,7 +78,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         </div>
         <div className="titulo-circuito">
           <h2>{escenario.nombre}</h2>
-          <p>{carrera.vueltasTotales} {carrera.vueltasTotales === 1 ? "vuelta" : "vueltas"} · {(escenario.longitud * carrera.vueltasTotales / 100_000).toFixed(1)} km</p>
+          <p>{carrera.vueltasTotales} {carrera.vueltasTotales === 1 ? "vuelta" : "vueltas"} · {(escenario.longitud * carrera.vueltasTotales / 100_000).toFixed(2)} km</p>
         </div>
         <span className="version-carrera">v{APLICACION.version}</span>
         <button type="button" className="boton-menu-gp" onClick={abrirMenu} aria-label="Abrir menú de carrera"><Menu size={22}/></button>
@@ -83,7 +86,8 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       {/* Escenario de carrera */}
       <div className="zona-juego">
         <BarraMovil senal={senalMovil} activa={activa} estado={estado} comodines={comodines} danos={estadisticas.danos}
-          repararDisponible={ejecutando && comodines > 0 && estadisticas.danos > 0}
+          repararDisponible={ejecutando && !asistido && comodines > 0 && estadisticas.danos > 0}
+          pits={pits?{paradas:pits.paradas,solicitado:pits.fase==="solicitado",disponible:ejecutando&&pits.disponible}:undefined} pedirPits={pedirPits}
           vuelta={carrera.vueltaActual} vueltas={carrera.vueltasTotales} puesto={carrera.puesto}
           participantes={carrera.participantes} restantes={penalizaciones.restantes}
           reparar={usarComodin} alternar={estado === "finalizado" ? reiniciar : activa ? pausar : iniciar}
@@ -128,6 +132,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
         {(avisoPenalizacion || avisoPeligro) && <AvisoObstaculo penalizaciones={penalizaciones} impacto={avisoPenalizacion}/>}
 
+        {ejecutando&&pits&&pits.fase!=="libre"&&<div role="status" className="aviso-pits absolute left-1/2 top-12 -translate-x-1/2 rounded-lg border border-cyan-400/50 bg-slate-950/90 px-3 py-2 text-center text-xs font-bold text-cyan-200 sm:top-4 sm:text-sm">{etiquetaPits}</div>}
         {/* Velocímetro */}
 
         <div className="velocidad-pista absolute bottom-2 left-2 rounded-lg border border-white/10 bg-slate-950/85 p-2 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:p-4">
@@ -248,7 +253,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
       </div>
 
-      <ControlesConduccion deshabilitado={!ejecutando} onControl={cambiarControl} />
+      <ControlesConduccion deshabilitado={!ejecutando||asistido} onControl={cambiarControl} />
       </div>
       </div>
       {/* Indicadores debajo del circuito */}
@@ -257,9 +262,13 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       <EstadoMonoplaza danos={estadisticas.danos} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-emerald-950/40 px-4 py-3">
         <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-300">Comodines de reparación</p><p className="text-sm text-white" aria-live="polite">{comodines} / {COMODINES.cantidad} disponibles · +{COMODINES.recuperacion} puntos de integridad</p></div>
-        <button type="button" disabled={!ejecutando || !comodines || estadisticas.danos <= 0} onClick={usarComodin} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Reparar · R</button>
+        <button type="button" disabled={!ejecutando || asistido || !comodines || estadisticas.danos <= 0} onClick={usarComodin} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Reparar · R</button>
       </div>
-      <div className="flex items-center justify-between gap-2 border-b border-slate-700 bg-slate-900/60 px-3 py-2 sm:px-4" aria-label="Penalizaciones">
+      {pits&&<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-cyan-950/40 px-4 py-3" aria-label="Pits">
+        <div><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Pits · {pits.paradas} {pits.paradas===1?"parada":"paradas"}</p><p className="text-sm text-white" aria-live="polite">{etiquetaPits|| (pits.disponible?`Próxima entrada a ${pits.distancia} m · reparación completa`:"Sin parada disponible antes de meta")}</p></div>
+        <button type="button" disabled={!ejecutando||!pits.disponible} onClick={pedirPits} className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{botonPits}</button>
+      </div>}
+      {!escenario.oficial&&<div className="flex items-center justify-between gap-2 border-b border-slate-700 bg-slate-900/60 px-3 py-2 sm:px-4" aria-label="Penalizaciones">
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <AlertTriangle size={14} className={penalizaciones.impactos ? "text-red-400" : "text-amber-300"} />
           <span>Penalizaciones <strong className="text-white">{penalizaciones.impactos}/{OBSTACULOS.maximoImpactos}</strong></span>
@@ -270,7 +279,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           </div>
           <span className={penalizaciones.restantes===0?"text-red-400":"text-slate-200"}>{penalizaciones.restantes} {penalizaciones.restantes===1?"oportunidad":"oportunidades"}</span>
         </div>
-      </div>
+      </div>}
 
       </div>
       {/* Estadísticas y controles de carrera */}

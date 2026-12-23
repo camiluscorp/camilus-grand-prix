@@ -2,7 +2,7 @@ import * as T from 'three';
 import { aleatorio,lienzo,Recursos3D } from '../../motor/tresD/visual';
 import type { TexturasUrbanas } from '../../motor/tresD/texturas';
 
-export function crearPaisajeRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas){
+export function crearPaisajeRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas,alturaTerreno=-.14){
   // Cúpula de cielo con gradiente y nubes procedurales suaves.
   const {c,g}=lienzo(2048,1024),rng=aleatorio(91);
   const cielo=g.createLinearGradient(0,0,0,1024);cielo.addColorStop(0,'#2779d8');cielo.addColorStop(.45,'#74baef');cielo.addColorStop(.53,'#c2dff0');cielo.addColorStop(1,'#b8c9be');
@@ -11,7 +11,7 @@ export function crearPaisajeRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrban
     for(let j=0;j<14;j++){const x=cx+(rng()-.5)*145,y=cy+(rng()-.5)*28,rx=18+rng()*46;for(const desplazamiento of [-2048,0,2048]){g.save();g.translate(x+desplazamiento,y);g.scale(1,.28);const n=g.createRadialGradient(0,0,1,0,0,rx);n.addColorStop(0,'rgba(255,255,255,.43)');n.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=n;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();}}
   }
   const textura=r.textura(c,false);textura.mapping=T.EquirectangularReflectionMapping;escena.background=textura;
-  const terreno=new T.Mesh(new T.PlaneGeometry(8000,8000),r.material('#87966a',1,0,t.hierba));terreno.rotation.x=-Math.PI/2;terreno.position.y=-.14;terreno.receiveShadow=true;
+  const terreno=new T.Mesh(new T.PlaneGeometry(8000,8000),r.material('#87966a',1,0,t.hierba));terreno.rotation.x=-Math.PI/2;terreno.position.y=alturaTerreno;terreno.receiveShadow=true;
   // UV de terreno repetido (no una imagen estirada de varios kilómetros).
   const uv=terreno.geometry.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*300,uv.getY(i)*300);
   escena.add(terreno);

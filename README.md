@@ -1,6 +1,6 @@
-# Camilus Grand Prix — 2.6.5
+# Camilus Grand Prix — 2.10.0
 
-Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Circuito urbano de ficción inspirado en Riobamba, Ecuador. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
+Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Seis circuitos en Ecuador: cuatro de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
 ## Ejecutar en Windows
 
@@ -32,9 +32,41 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Dirección: flechas izquierda y derecha / A y D.
 - Pausar/continuar: Escape o botones en pantalla.
 - Reiniciar: restaura la parrilla, cronómetro y daños.
-- Ocho pilotos (jugador y siete rivales), tres vueltas al trazado ficticio de 4,20 km, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
+- Ocho pilotos (jugador y siete rivales), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.10.0 — Circuitos de competición y pits
+
+| Circuito | Longitud | Tipo |
+|---|---:|---|
+| Riobamba Street GP | 4,20 km | Ficticio, callejero |
+| Quito Capital GP | 6,04 km | Ficticio, callejero |
+| Tena Amazon GP | 9,04 km | Ficticio, urbano y selvático |
+| Guayaquil Eight GP | 6,30 km | Ficticio, figura de ocho |
+| Yahuarcocha GP | 3,592 km | Autódromo de Ibarra |
+| Riobamba Urbano GP | 2,50 km | Circuito semipermanente del parque industrial |
+
+- Los dos nuevos circuitos recrean el contorno de los mapas de referencia, con meta, sectores, guardarraíles, tribunas, bordillos y un carril de pits físicamente separado, señalizado y transitable.
+- Yahuarcocha incluye la laguna, colinas, vegetación y zona de boxes permanente. Riobamba Urbano incorpora el Mercado Mayorista, galpones, referencias a las calles del circuito y boxes temporales.
+- Se mantienen las colisiones y los daños por conducción, pero en los circuitos de competición no hay baches, cruces de peatones, animales ni tráfico urbano. Tampoco hay penalizaciones por esos eventos; en los cuatro circuitos ficticios se conserva su funcionamiento.
+- Máximo cuatro circuitos por fila en escritorio; dos en pantallas intermedias y uno en teléfonos estrechos.
+
+### Paradas en pits
+
+1. En Yahuarcocha o Riobamba Urbano, durante la carrera presiona **P** o pulsa **Solicitar pits** (botón **Pits** en móvil). Es posible cancelar otra vez mientras la solicitud está pendiente.
+2. Al acercarte a la entrada, la asistencia toma los controles, frena y dirige el coche al carril de pits.
+3. Se aplica un límite de 80 km/h. Al llegar al box, el coche se detiene durante tres segundos y recupera el 100 % de integridad, sin consumir comodines.
+4. El coche sale por el carril de incorporación; al completar la maniobra se devuelve el control al jugador.
+5. El cronómetro y los siete rivales siguen avanzando durante el servicio. Los rivales permanecen en la pista en esta versión; solo el jugador puede entrar a pits.
+
+La geometría de pista es una digitalización aproximada de los diagramas, ajustada por longitud de arco, no una reproducción topográfica ni una homologación deportiva. Los paisajes e instalaciones son modelos 3D estilizados; no se reproduce la elevación real. La ubicación exacta de los pits y sus reglas de servicio son decisiones del videojuego. El trazado semipermanente de Riobamba corresponde a la variante histórica documentada en el parque industrial, no a todos los recorridos urbanos que se hayan disputado en la ciudad.
+
+Referencias de trazado y ambiente:
+- [Overcut — Yahuarcocha, circuito de 3,592 km](https://overcut.gg/es/tracks/yahuarcocha).
+- [Acelerando — Circuito urbano de Riobamba, parque industrial](https://acelerando.com.ec/el-circuito-urbano-de-la-ciudad-de-riobamba-abre-sus-puertas-este-2-de-julio/).
+- [Acelerando — Actividad deportiva en Yahuarcocha](https://acelerando.com.ec/regresa-la-actividad-deportiva-a-yahuarcocha-con-el-nacional-de-circuitos-2016/).
+- Mapas aportados por el usuario. No se distribuyen las imágenes de referencia dentro del proyecto.
 
 ## Novedades 2.3 — Vida urbana y penalizaciones
 
@@ -186,3 +218,56 @@ Verificación: compilación TypeScript y Vite completada, sin añadir pruebas au
 - Marca, circuito, versión y menú en una sola cabecera durante la carrera.
 - Menú principal conserva su encabezado original.
 - Cabecera adaptable y un único acceso al menú también en móvil.
+
+
+## Versión 2.7.0 — Quito Capital GP
+
+- Nuevo circuito urbano de 6,04 km por vuelta, con siete sectores y trazado cerrado.
+- Selección de Riobamba Street GP y Quito Capital GP en el menú inicial; distancia actualizada según la pista y las vueltas.
+- Ambientación 3D original y estilizada: avenidas Naciones Unidas, 10 de Agosto, Alonso de Angulo, Occidental y Oriental; parque La Carolina, parque Metropolitano, accesos al Metro de Quito, centro comercial El Recreo y monumento de la Mitad del Mundo.
+- Edificios de altura, barrios, parques, montaña andina y señalización procedurales. No se descargan imágenes ni modelos de terceros para Quito.
+- Minimap y catálogo calculados desde el trazado de simulación; obstáculos y renderizador 2D propios.
+- Se mantiene la lógica común de rivales, controles táctiles, reparación, penalizaciones, vueltas y cronometraje.
+- Las distancias, disposición y arquitectura son interpretaciones ficticias para el videojuego, no un recorrido GPS ni reconstrucciones exactas.
+
+### Publicación en GitHub Pages
+
+La base de Vite queda configurada como `/camilus-grand-prix/`. Ajustarla si el repositorio tiene otro nombre. Compilar con `npm ci` y `npm run build`; publicar el contenido de `dist` directamente en `docs` y seleccionar la rama `main` / carpeta `docs` en Settings → Pages. Conservar los créditos de Riobamba.
+
+
+## Versión 2.8.0 — Tena Amazon GP
+
+- Tercer circuito seleccionable: 9,04 km por vuelta, ocho sectores; Riobamba y Quito conservan sus trazados.
+- Avenidas y calles inspiradas en 15 de Noviembre, Francisco de Orellana, 9 de Octubre, Juan León Mera y Abdón Calderón; Parque Central, malecón, Parque Amazónico La Isla y Puerto Misahuallí con su plaza y playa de los monos.
+- Cuatro puentes 3D transitables sobre cauces procedurales inspirados en los ríos Tena, Pano, Misahuallí y Napo, con estructuras diferenciadas y agua animada bajo el tablero.
+- Vegetación amazónica, ceibos, palmeras, plataneras, sotobosque, casas, mercados, palafitos, canoas y paisaje de colinas.
+- Fauna decorativa animada: guacamayos, tucanes, monos, tapires, capibaras y mariposas. No participa en las colisiones ni consume oportunidades.
+- Obstáculos urbanos propios, mapa, sectores, estilo Canvas 2D de respaldo y catálogo de tres circuitos adaptable a escritorio y móvil.
+- Código modular en `src/escenarios/tena/`; sin dependencias nuevas ni archivos externos de modelos.
+- Trazado ficticio y comprimido: la arquitectura, puentes, orden de los lugares y distancias no son una reconstrucción exacta de Tena o Puerto Misahuallí.
+- Validación: compilación de TypeScript y Vite, revisión visual de ocho escenas 3D en Chromium y comprobación geométrica del cierre del circuito, así como de la calzada y el agua bajo los cuatro puentes. No se garantiza el rendimiento en teléfonos físicos ni se completó una carrera íntegra.
+
+
+## Versión 2.9.0 — Guayaquil Eight GP
+
+- Cuarto circuito seleccionable: 6,30 km por vuelta y ocho sectores, con un trazado original de figura ocho asimétrica y un paso elevado real de 9 m sobre el otro tramo. No es una réplica de Suzuka ni de la red vial real de Guayaquil.
+- El motor 3D compartido admite una altura y pendiente opcionales para la pista, el jugador, los rivales y la cámara. Riobamba, Quito y Tena conservan el nivel y los trazados originales. Las colisiones se siguen resolviendo mediante la distancia longitudinal de carrera, de modo que ambas ramas se mantienen independientes.
+- Monumental (Barcelona Sporting Club): modelo elíptico de graderías amarillas, fachada, acceso con carteles, cancha, reflectores y marquesinas. Capwell (Club Sport Emelec): modelo rectangular con fachada azul, franjas metálicas y cuatro torres.
+- Tribunas de carrera con hinchas de la Sur Oscura, pancartas y banderas animadas amarillas/negras. El audio de público sintetizado no verbal aumenta al aproximarse; no utiliza grabaciones, cánticos ni canciones de terceros.
+- Av. 9 de Octubre, Parque Centenario, Parque Seminario (iguanas decorativas sin colisión), Catedral Metropolitana, Torre Morisca, Hemiciclo La Rotonda, paseo del Malecón 2000, río Guayas con embarcaciones, rueda La Perla animada, Puerto Santa Ana, Las Peñas y faro, aeropuerto José Joaquín de Olmedo con terminal y aeronaves decorativas. Los estadios y lugares son interpretaciones procedurales, no reproducciones exactas.
+- Catálogo adaptable de cuatro circuitos, minimapa con el cruce superior destacado, 15 obstáculos urbanos y renderizador Canvas 2D de respaldo (perspectiva simplificada; no reproduce plenamente las dos alturas ni los hitos 3D).
+- Módulos nuevos en `src/escenarios/guayaquil/`. Sin dependencias nuevas. Base Vite de GitHub Pages sin cambios.
+- Compilación completa TypeScript y Vite correcta; revisión de 12 vistas 3D en Chromium, cierre del trazado, separación vertical de dos calzadas por rayos, selección de los cuatro circuitos, inicio y pausa de Guayaquil, regreso al menú y revisión de interfaz táctil emulada sin errores JavaScript. Se conserva la advertencia por tamaño del paquete JavaScript de Three.js y cuatro avisos de lint preexistentes. No se ha medido el rendimiento en dispositivos físicos ni completado una carrera íntegra.
+
+### Referencias visuales de Guayaquil
+
+Se consultaron estas páginas como referencias de arquitectura y ambiente; no se copiaron ni redistribuyeron sus fotografías. Los modelos, texturas y pancartas nuevos son procedurales. Los nombres de clubes, estadios y lugares identifican los elementos que inspiran el escenario; no se incluyen escudos oficiales.
+
+- [Alcaldía de Guayaquil: Malecón 2000](https://guayaquil.gob.ec/malecon-2000-guayaquil-naturaleza-entretenimiento/)
+- [Alcaldía de Guayaquil: Parque Seminario](https://guayaquil.gob.ec/parque-seminario-punto-encuentro-familias-emprendedores/)
+- [Alcaldía de Guayaquil: Las Peñas y Puerto Santa Ana](https://guayaquil.gob.ec/turismo-dia-pone-guayaquil-ruta-miles-excursionistas/)
+- [Estadio Monumental — galería de referencia](https://stadiumdb.com/stadiums/ecu/estadio_monumental_isidro_romero_carbo)
+- [Estadio George Capwell — galería de referencia](https://stadiumdb.com/stadiums/ecu/estadio_george_capwell)
+- [El Universo: Sur Oscura](https://www.eluniverso.com/deportes/2013/09/13/nota/1434801/sur-oscura-barra-barcelona-cumple-18-anos-existencia/)
+- [Expreso: Torre Morisca](https://www.expreso.ec/guayaquil/torre-morisca-emblematico-edificio-cumple-92-anos-161469.html)
+- [Expreso: Terminal aeroportuaria](https://www.expreso.ec/actualidad/economia/tagsa-20-anos-servicio-ciudad-pais-208954.html)

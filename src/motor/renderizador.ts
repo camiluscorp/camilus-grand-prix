@@ -3,6 +3,7 @@ import { obtenerEscenarioActivo } from '../escenarios/escenarioActivo';
 import { dibujarMonoplaza } from './monoplaza';
 import { obtenerRivales } from './rivales/estadoRivales';
 import { dibujarObstaculos2D } from './obstaculos/renderizarObstaculos';
+import { enCarrilPits } from './pits/pits';
 import { dibujarRivales } from './rivales/renderizarRivales';
 
 export function renderizarEscena(
@@ -16,9 +17,10 @@ export function renderizarEscena(
   const rivales = obtenerRivales(estado);
 
   contexto.clearRect(0, 0, ancho, alto);
-  escenario.dibujar(contexto, estado.posicion, estado.curvatura, ancho, alto, tiempo, luces);
+  const camL=enCarrilPits(estado)?estado.posicionLateral:0;
+  escenario.dibujar(contexto, estado.posicion, estado.curvatura, ancho, alto, tiempo, luces,camL);
 
-  const proyectar = escenario.crearProyectorVehiculos(estado.posicion, ancho, alto);
+  const proyectar = escenario.crearProyectorVehiculos(estado.posicion, ancho, alto,camL);
 
   // Orden de dibujo: escenario, oponentes lejanos/cercanos, jugador y minimapa.
   dibujarRivales(contexto, ancho, alto, estado, rivales, escenario, proyectar);

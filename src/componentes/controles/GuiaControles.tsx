@@ -7,6 +7,7 @@ const FILAS=[
   {accion:'Girar a la izquierda',teclas:['A','←'],movil:'Izquierda',Icono:ChevronLeft,color:'text-slate-100'},
   {accion:'Girar a la derecha',teclas:['D','→'],movil:'Derecha',Icono:ChevronRight,color:'text-slate-100'},
   {accion:'Reparar',teclas:['R'],movil:'Reparar',Icono:Wrench,color:'text-emerald-300'},
+  {accion:'Solicitar pits (oficiales)',teclas:['P'],movil:'Pits',Icono:Flag,color:'text-cyan-300'},
   {accion:'Pausar / continuar',teclas:['Esc'],movil:'Pausa / Seguir',Icono:Pause,color:'text-amber-300'},
 ];
 
@@ -27,7 +28,8 @@ export default function GuiaControles({ compacta=false }: {compacta?:boolean}) {
       <p><strong>Salida:</strong> espera a que se apaguen las luces rojas.</p>
       <p><strong>Móvil:</strong> mantén un dedo en Acelerar y otro en la dirección. Para reparar, toca Reparar con el vehículo dañado.</p>
       <p><strong>Comodines:</strong> {COMODINES.cantidad} por carrera, hasta {COMODINES.recuperacion} puntos de integridad por uso. No eliminan penalizaciones.</p>
-      <p className="guia-alerta"><AlertTriangle size={22}/><span><strong>Obstáculos:</strong> frena y esquiva cuando aparezca el aviso amarillo. Los impactos consumen oportunidades; al llegar a cero quedarás descalificado.</span></p>
+      <p><strong>Pits:</strong> en los circuitos oficiales solicita la parada con P o el botón Pits. El ingreso, el servicio y la salida son asistidos; el cronómetro continúa.</p>
+      <p className="guia-alerta"><AlertTriangle size={22}/><span><strong>Obstáculos:</strong> en circuitos urbanos ficticios, frena y esquiva cuando aparezca el aviso amarillo. Los impactos consumen oportunidades; al llegar a cero quedarás descalificado.</span></p>
     </div>
   </section>;
 }

@@ -4,6 +4,7 @@ import { actualizarFisica as actualizarFisicaJugador } from './fisica';
 import { prepararCarrera, actualizarCompeticion, descalificarCompeticion } from './carrera/competicion';
 import { moverObstaculos, cerrarObstaculos } from './obstaculos/estadoObstaculos';
 import { comprobarObstaculos } from './obstaculos/impactosObstaculos';
+import { actualizarPits } from './pits/pits';
 import { actualizarRivales } from './rivales/estadoRivales';
 
 /** Actualización de toda la carrera. Mantiene intacta la física existente. */
@@ -15,7 +16,7 @@ export function actualizarFisica(
   prepararCarrera(estado);
   const anterior = {posicion:estado.posicion,posicionLateral:estado.posicionLateral,velocidad:estado.velocidad};
   moverObstaculos(estado, delta);
-  actualizarFisicaJugador(estado, controles, delta);
+  if(!actualizarPits(estado,delta)) actualizarFisicaJugador(estado, controles, delta);
   actualizarRivales(estado, delta);
   actualizarColisiones(estado, delta);
   const descalificada = comprobarObstaculos(estado, anterior);
