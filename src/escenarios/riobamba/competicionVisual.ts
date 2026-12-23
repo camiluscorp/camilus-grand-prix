@@ -19,7 +19,7 @@ export function dibujarTribuna(c:Ctx,x:number,y:number,w:number,h:number,tiempo:
  for(let i=0;i<3;i++){const xx=.18+i*.31;rect(c,'#535b62',xx,0,.007,.19);rect(c,'#f4cf24',xx+.007,0,.10,.045);rect(c,'#2459a4',xx+.007,.045,.10,.023);rect(c,'#d9363b',xx+.007,.068,.10,.023);}
  c.restore();
 }
-export function dibujarPortico(c:Ctx,x:number,y:number,mitad:number,h:number,luces:number){
+export function dibujarPortico(c:Ctx,x:number,y:number,mitad:number,h:number,luces:number,nombre="RIOBAMBA STREET GP"){
  const w=mitad*2.65; if(w<8)return;
  c.save();c.translate(x-w/2,y-h);c.scale(w,h);
  for(const xx of [.015,.955]){rect(c,'#687781',xx,.12,.03,.88);rect(c,'#d1d7db',xx,.12,.009,.88);}
@@ -27,7 +27,7 @@ export function dibujarPortico(c:Ctx,x:number,y:number,mitad:number,h:number,luc
  c.strokeStyle='#aab6bf';c.lineWidth=.008;
  for(let i=0;i<12;i++){c.beginPath();c.moveTo(i/12,.045);c.lineTo((i+1)/12,.185);c.lineTo((i+1)/12,.045);c.stroke();}
  rect(c,'#17232f',.19,0,.62,.16);
- if(w>55){c.fillStyle='#fff';c.font='bold .09px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('RIOBAMBA STREET GP',.5,.08,.58);}
+ if(w>55){c.fillStyle='#fff';c.font='bold .09px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(nombre,.5,.08,.58);}
  for(let i=0;i<5;i++){const xx=.32+i*.075;rect(c,'#161b20',xx,.21,.06,.19);for(let j=0;j<2;j++){c.fillStyle=i<luces?'#ff3535':'#39282c';c.beginPath();c.ellipse(xx+.03,.26+j*.085,.018,.032,0,0,Math.PI*2);c.fill();}}
  c.restore();
 }

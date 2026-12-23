@@ -71,7 +71,7 @@ function animal(r:Recursos3D,vaca:boolean):FiguraUrbana{
   return {grupo:g,animar(t,movimiento){patas.forEach((p,i)=>p.rotation.x=movimiento?Math.sin(t*9+(i===0||i===3?0:Math.PI))*.38:0);}};
 }
 
-function vehiculo(r:Recursos3D,bus:boolean):FiguraUrbana{
+function vehiculo(r:Recursos3D,bus:boolean,rotuloBus:string):FiguraUrbana{
   const g=new T.Group(),car=r.material(bus?'#e9e8db':'#aeb6c0',.36,.1),azul=r.material(bus?'#245b90':'#506579',.45,.05),
     cristal=r.material('#263c50',.25,.1),goma=r.material('#171a20'),metal=r.material('#a4a6aa',.45,.5),negro=r.material('#202832'),luz=r.material('#fff4d3',.35),rojo=r.material('#b62e29');
   const largo=bus?9.2:4.4,ancho=bus?2.5:1.85;
@@ -84,11 +84,11 @@ function vehiculo(r:Recursos3D,bus:boolean):FiguraUrbana{
     for(const lado of [-1,1]){
       for(let j=0;j<6;j++)r.caja(g,lado*(ancho/2+.025),2.30,-3.65+j*1.27,.05,.89,1.04,cristal);
       r.caja(g,lado*(ancho/2+.032),1.35,0,.065,.33,largo-.20,azul);
-      const rotulo=letrero(r,g,'COOP. PURUHÁ',lado*(ancho/2+.075),1.35,-.3,3.15,.28,'#245b90',false);rotulo.rotation.y=lado*Math.PI/2;
+      const rotulo=letrero(r,g,rotuloBus,lado*(ancho/2+.075),1.35,-.3,3.15,.28,'#245b90',false);rotulo.rotation.y=lado*Math.PI/2;
     }
     r.caja(g,ancho/2+.035,1.57,3.56,.07,1.88,.75,cristal);
     r.caja(g,ancho/2+.08,1.57,3.56,.06,1.88,.055,car);
-    letrero(r,g,'PURUHÁ',0,2.95,largo/2+.065,1.8,.27,'#1d2834',false);
+    letrero(r,g,rotuloBus,0,2.95,largo/2+.065,1.8,.27,'#1d2834',false);
   }else{
     const techo=r.caja(g,0,1.13,-.12,ancho-.27,.64,2.25,cristal);techo.rotation.x=.03;
     r.caja(g,0,1.47,-.15,ancho-.23,.11,1.88,car);
@@ -130,14 +130,14 @@ function bache(r:Recursos3D):FiguraUrbana{
   return {grupo:g,animar(){}};
 }
 
-function crearFigura(r:Recursos3D,tipo:TipoObstaculo,id:string):FiguraUrbana{
+function crearFigura(r:Recursos3D,tipo:TipoObstaculo,id:string,rotuloBus:string):FiguraUrbana{
   if(tipo==='peaton')return persona(r,id.split('').reduce((a,b)=>a+b.charCodeAt(0),0));
   if(tipo==='perro'||tipo==='vaca')return animal(r,tipo==='vaca');
-  if(tipo==='auto'||tipo==='bus')return vehiculo(r,tipo==='bus');
+  if(tipo==='auto'||tipo==='bus')return vehiculo(r,tipo==='bus',rotuloBus);
   return bache(r);
 }
 
-export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D){
+export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito=pose,rotuloBus="PURUHÁ"){
   const figuras=new Map<string,FiguraUrbana>();
   return (distancia:number,obstaculos:readonly Obstaculo[])=>{
     const visibles=new Set<string>();
@@ -147,8 +147,8 @@ export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D){
       // Modelos en espera, visibles desde la vereda; los vehículos emergen por las bocacalles.
       if(!o.iniciado&&(o.tipo==='auto'||o.tipo==='bus')&&relativa>22000)continue;
       let figura=figuras.get(o.id);
-      if(!figura){figura=crearFigura(r,o.tipo,o.id);figuras.set(o.id,figura);escena.add(figura.grupo);}
-      const p=pose(o.posicion,o.lateral*7);
+      if(!figura){figura=crearFigura(r,o.tipo,o.id,rotuloBus);figuras.set(o.id,figura);escena.add(figura.grupo);}
+      const p=poseCircuito(o.posicion,o.lateral*7);
       figura.grupo.position.set(p.x,Math.abs(o.lateral)>1.05&&o.tipo!=='auto'&&o.tipo!=='bus'?.11:0,p.z);
       figura.grupo.rotation.y=o.tipo==='bache'?-p.ang-Math.PI/2:-p.ang+(o.lado>0?Math.PI:0);
       figura.animar(o.tiempo,o.iniciado&&C.tipos[o.tipo].velocidad>0);
