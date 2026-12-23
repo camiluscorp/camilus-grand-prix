@@ -1,7 +1,7 @@
 import { APLICACION } from "../../constantes/aplicacion";
 import { useRef } from "react";
 import { Menu, X, Volume2, Gamepad2, House } from "lucide-react";
-import { COMODINES } from "../../constantes/comodines";
+import { COMODINES, cantidadComodines } from "../../constantes/comodines";
 import BarraMovil from "./BarraMovil";
 import AvisoObstaculo from "./AvisoObstaculo";
 import GuiaControles from "../controles/GuiaControles";
@@ -52,6 +52,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const ayuda = useRef<HTMLDialogElement>(null);
   function abrirMenu() { pausar(); dialogo.current?.showModal(); }
   const escenario = obtenerEscenarioActivo();
+  const permitirComodines = cantidadComodines(escenario) > 0;
 
   const ejecutando =
     estado === "ejecutando";
@@ -86,7 +87,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       {/* Escenario de carrera */}
       <div className="zona-juego">
         <BarraMovil senal={senalMovil} activa={activa} estado={estado} comodines={comodines} danos={estadisticas.danos}
-          repararDisponible={ejecutando && !asistido && comodines > 0 && estadisticas.danos > 0}
+          permitirComodines={permitirComodines} repararDisponible={permitirComodines && ejecutando && !asistido && comodines > 0 && estadisticas.danos > 0}
           pits={pits?{paradas:pits.paradas,solicitado:pits.fase==="solicitado",disponible:ejecutando&&pits.disponible}:undefined} pedirPits={pedirPits}
           vuelta={carrera.vueltaActual} vueltas={carrera.vueltasTotales} puesto={carrera.puesto}
           participantes={carrera.participantes} restantes={penalizaciones.restantes}
@@ -260,10 +261,10 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       <div className="detalle-carrera border-t border-slate-700">
       <IndicadoresCarrera carrera={carrera} />
       <EstadoMonoplaza danos={estadisticas.danos} />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-emerald-950/40 px-4 py-3">
+      {permitirComodines&&<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-emerald-950/40 px-4 py-3">
         <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-300">Comodines de reparación</p><p className="text-sm text-white" aria-live="polite">{comodines} / {COMODINES.cantidad} disponibles · +{COMODINES.recuperacion} puntos de integridad</p></div>
         <button type="button" disabled={!ejecutando || asistido || !comodines || estadisticas.danos <= 0} onClick={usarComodin} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Reparar · R</button>
-      </div>
+      </div>}
       {pits&&<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-cyan-950/40 px-4 py-3" aria-label="Pits">
         <div><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Pits · {pits.paradas} {pits.paradas===1?"parada":"paradas"}</p><p className="text-sm text-white" aria-live="polite">{etiquetaPits|| (pits.disponible?`Próxima entrada a ${pits.distancia} m · reparación completa`:"Sin parada disponible antes de meta")}</p></div>
         <button type="button" disabled={!ejecutando||!pits.disponible} onClick={pedirPits} className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{botonPits}</button>
@@ -370,7 +371,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       </dialog>
       <dialog ref={ayuda} className="dialogo-gp dialogo-ayuda-gp" aria-label="Instrucciones de juego" onCancel={e=>{e.preventDefault(); ayuda.current?.close(); dialogo.current?.showModal();}}>
         <header><h2>Instrucciones de juego</h2><button type="button" aria-label="Volver al menú de carrera" onClick={()=>{ayuda.current?.close(); dialogo.current?.showModal();}}><X/></button></header>
-        <GuiaControles compacta />
+        <GuiaControles compacta oficial={!!escenario.oficial} />
         <button type="button" className="opcion-menu-gp" onClick={()=>{ayuda.current?.close(); dialogo.current?.showModal();}}>← Volver al menú de carrera</button>
       </dialog>
 
