@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.10.0
+# Camilus Grand Prix — 2.10.1
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Seis circuitos en Ecuador: cuatro de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -36,6 +36,12 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
 
+## Novedades 2.10.1 — Reparación exclusiva en pits
+
+- En Yahuarcocha GP y Riobamba Urbano GP no se asignan comodines de reparación: ni al iniciar ni al reiniciar una carrera. La tecla R y la reparación instantánea no funcionan en estas pistas.
+- El menú de configuración, las instrucciones y las barras de escritorio y móvil muestran exclusivamente el servicio de pits en los circuitos oficiales. La parada mantiene su funcionamiento asistido y recupera el 100 % de integridad tras tres segundos de servicio.
+- En los cuatro circuitos ficticios se conservan los tres comodines de reparación, el botón Reparar y la tecla R.
+
 ## Novedades 2.10.0 — Circuitos de competición y pits
 
 | Circuito | Longitud | Tipo |
@@ -56,7 +62,7 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 
 1. En Yahuarcocha o Riobamba Urbano, durante la carrera presiona **P** o pulsa **Solicitar pits** (botón **Pits** en móvil). Es posible cancelar otra vez mientras la solicitud está pendiente.
 2. Al acercarte a la entrada, la asistencia toma los controles, frena y dirige el coche al carril de pits.
-3. Se aplica un límite de 80 km/h. Al llegar al box, el coche se detiene durante tres segundos y recupera el 100 % de integridad, sin consumir comodines.
+3. Se aplica un límite de 80 km/h. Al llegar al box, el coche se detiene durante tres segundos y recupera el 100 % de integridad. Desde la versión 2.10.1, los circuitos oficiales solo permiten la reparación en pits.
 4. El coche sale por el carril de incorporación; al completar la maniobra se devuelve el control al jugador.
 5. El cronómetro y los siete rivales siguen avanzando durante el servicio. Los rivales permanecen en la pista en esta versión; solo el jugador puede entrar a pits.
 
