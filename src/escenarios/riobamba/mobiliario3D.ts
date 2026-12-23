@@ -82,13 +82,13 @@ export class MobiliarioRiobamba {
     for(const x of [-w*.31,w*.31]){b(g,x,.12,0,.45,.24,.45,metal);b(g,x,2.17,0,.14,4.12,.14,metal);}
     lineas.forEach((txt,i)=>{const y=3.95-i*.93;b(g,0,y,0,w+.08,h+.08,.14,metal);letrero(r,g,txt,0,y,.081,w,h);});
   }
-  portico(g:T.Group){
+  portico(g:T.Group,ciudad="RIOBAMBA"){
     const r=this.r,b=r.caja.bind(r),metal=r.material('#768995',.45,.65),osc=r.material('#172331',.55,.3);
     for(const x of [-8.15,8.15])for(const z of [-.39,.39])b(g,x,3.03,z,.18,6.06,.18,metal);
     for(const y of [5.5,6.4])for(const z of [-.4,.4])b(g,0,y,z,16.5,.16,.16,metal);
     for(let i=0;i<16;i++){const x=-8+i;for(const z of [-.4,.4]){r.barra(g,new T.Vector3(x,5.5,z),new T.Vector3(x+1,6.4,z),.075,metal);b(g,x,5.95,z,.10,.96,.10,metal);}}
     for(const x of [-8.15,8.15])for(let j=0;j<6;j++)r.barra(g,new T.Vector3(x,j,-.39),new T.Vector3(x,j+1,.39),.065,metal);
-    b(g,0,6.5,.48,11.5,1.08,.15,osc);letrero(r,g,'CAMILUS GRAND PRIX  ·  RIOBAMBA',0,6.5,.57,11.25,.92,'#122a46');
+    b(g,0,6.5,.48,11.5,1.08,.15,osc);letrero(r,g,'CAMILUS GRAND PRIX  ·  '+ciudad,0,6.5,.57,11.25,.92,'#122a46');
     const luces:T.MeshStandardMaterial[]=[];
     for(let i=0;i<5;i++){const x=(i-2)*.79;b(g,x,5.1,.37,.60,.70,.52,osc);
       const m=new T.MeshStandardMaterial({color:'#461b1d',emissive:'#ff2020',emissiveIntensity:0,roughness:.45,toneMapped:false});luces.push(m);

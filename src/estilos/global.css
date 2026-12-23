@@ -210,3 +210,13 @@ canvas {
  .zona-conduccion {min-height:calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
  .vista-pista {width:min(100%,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));}
 }
+
+/* Catálogo multipista: alineación de tarjetas con leyendas de distinta longitud. */
+.tarjeta-circuito {display:flex;flex-direction:column;}
+.tarjeta-circuito .mapa-circuito {display:flex;flex-direction:column;justify-content:flex-start;flex:1;width:100%;}
+.tarjeta-circuito .leyenda-circuito {margin-top:auto;}
+.tarjeta-circuito > div:last-child {width:100%;}
+
+.acciones-movil .accion-pits {background:#155e75;color:#e0f2fe;flex:1;}
+.aviso-pits {pointer-events:none;max-width:75%;z-index:3;}
+@media (max-width:640px){.acciones-movil .accion-pits{padding:5px 7px;}.aviso-pits{font-size:10px;line-height:1.25;padding:5px 8px;}}

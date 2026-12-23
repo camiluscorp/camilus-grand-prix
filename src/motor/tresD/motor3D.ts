@@ -10,6 +10,8 @@ import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import { obtenerObstaculos,obtenerPenalizaciones } from '../obstaculos/estadoObstaculos';
 import { OBSTACULOS } from '../../constantes/obstaculos';
+import { enCarrilPits } from "../pits/pits";
+import { lateralPits } from "../../escenarios/oficiales/trazado";
 import { CARRERA } from '../../constantes/carrera';
 
 export function crearMotor3D(canvas:HTMLCanvasElement){
@@ -31,7 +33,7 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
   const escenario=crearEscenario3DActivo(escena,recursos,texturas);
   const jugador=crearMonoplaza(recursos,CARRERA.jugador.color,'#ffffff',CARRERA.jugador.nombre,texturas.contacto);escena.add(jugador);
   const autos=new Map<number,T.Group>();
-  function colocar(g:T.Group,d:number,l:number){const p=escenario.pose(d,l*7);g.position.set(p.x,.005,p.z);g.rotation.y=-p.ang-Math.PI/2;
+  function colocar(g:T.Group,d:number,l:number){const p=escenario.pose(d,l*7);g.position.set(p.x,(p.y??0)+.005,p.z);g.rotation.set(p.pendiente??0,-p.ang-Math.PI/2,0,"YXZ");
     for(const rueda of g.children)if(rueda.name==="rueda")rueda.rotation.x=-(d/40)%(Math.PI*2);
     return p;}
   const destino=new T.Vector3(),foco=new T.Vector3();
@@ -39,6 +41,14 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
     dibujar(ctx:CanvasRenderingContext2D,estado:EstadoRenderizado,luces=0){
       if(renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
       const p=colocar(jugador,estado.posicion,estado.posicionLateral);
+      const pit=obtenerEscenarioActivo().pits;
+      let poseCamaraPits:((d:number)=>ReturnType<typeof escenario.pose>)|undefined;
+      if(pit&&estado.pits&&enCarrilPits(estado)){
+        const origen=estado.pits.entradaAbsoluta;
+        poseCamaraPits=(d:number)=>escenario.pose(d,lateralPits(pit.entrada+d-origen,pit));
+        const a=poseCamaraPits(estado.posicion-100),b=poseCamaraPits(estado.posicion+100);
+        p.ang=Math.atan2(b.z-a.z,b.x-a.x);jugador.rotation.y=-p.ang-Math.PI/2;
+      }
       escenario.actualizar(estado.posicion,luces,obtenerObstaculos(estado));
       const rivales=obtenerRivales(estado);
       for(const rival of rivales){
@@ -51,12 +61,14 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
       const penalizacion=obtenerPenalizaciones(estado);
       const tiempoImpacto=OBSTACULOS.segundosAviso-penalizacion.aviso;
       const sacudida=penalizacion.ultimo==='bache'&&tiempoImpacto<.45?Math.sin(tiempoImpacto*38)*.19*(1-tiempoImpacto/.45):0;
-      destino.set(p.x-dx*7.2,2.75+sacudida,p.z-dz*7.2);
-      foco.set(p.x+dx*20,1.65,p.z+dz*20);
+      const camPose=poseCamaraPits?poseCamaraPits(estado.posicion-720):escenario.pose(estado.posicion-720,estado.posicionLateral*7);
+      const frentePose=poseCamaraPits?poseCamaraPits(estado.posicion+2000):escenario.pose(estado.posicion+2000,estado.posicionLateral*7);
+      destino.set(poseCamaraPits?camPose.x:p.x-dx*7.2,(camPose.y??0)+2.75+sacudida,poseCamaraPits?camPose.z:p.z-dz*7.2);
+      foco.set(poseCamaraPits?frentePose.x:p.x+dx*20,(frentePose.y??0)+1.65,poseCamaraPits?frentePose.z:p.z+dz*20);
       // La cámara acompaña la posición sin retraso longitudinal: el auto no
       // encoge al acelerar ni al bajar la frecuencia de renderizado.
       cam.position.copy(destino);cam.lookAt(foco);
-      sol.target.position.set(p.x+dx*10,0,p.z+dz*10);
+      sol.target.position.set(p.x+dx*10,p.y??0,p.z+dz*10);
       sol.position.copy(sol.target.position).add(new T.Vector3(-35,65,-27));sol.target.updateMatrixWorld();
       renderer.render(escena,cam);ctx.drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
       obtenerEscenarioActivo().dibujarMinimapa(ctx,estado.posicion,canvas.width,canvas.height,rivales);

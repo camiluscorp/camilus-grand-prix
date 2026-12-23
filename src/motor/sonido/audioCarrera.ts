@@ -1,6 +1,7 @@
 import type { EstadoRenderizado, EstadoMotor } from '../../modelos/MotorGrafico';
 import type { SenalSalida } from '../carrera/semaforoSalida';
 import { CONDUCCION } from '../../constantes/conduccion';
+import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
 
 export function crearAudioCarrera() {
   const ctx = new AudioContext();
@@ -21,7 +22,7 @@ export function crearAudioCarrera() {
     const f=ctx.createBiquadFilter(); f.type=tipo; f.frequency.value=frecuencia;
     const g=ctx.createGain(); g.gain.value=0; fuente.connect(f).connect(g).connect(master); fuente.start(); return g;
   }
-  const publico=ambiente('bandpass', 650), ruedas=ambiente('highpass', 1800);
+  const publico=ambiente('bandpass', 650), ruedas=ambiente('highpass', 1800), aficion=ambiente('bandpass',310);
   let volumen=.55, silencio=false, anterior: EstadoRenderizado | undefined, luces=0, salida=false, impactos=0, danos=0, terminada=false;
   let estadoAnterior: EstadoMotor='detenido';
   const suave=(p:AudioParam,v:number)=>p.setTargetAtTime(v,ctx.currentTime,.045);
@@ -48,7 +49,11 @@ export function crearAudioCarrera() {
       const rpm=Math.max(0,Math.min(1,(e.velocidad-inferior)/(CONDUCCION.marchas[marcha-1]-inferior)));
       const hz=48+rpm*125; suave(motor.frequency,hz); suave(armonico.frequency,hz*2.01); suave(filtro.frequency,550+rpm*1800);
       suave(nivelMotor.gain,activa ? .075+e.velocidad/340*.055:0);
-      suave(publico.gain,activa ? .035:0);
+      const circuito=obtenerEscenarioActivo(),p=((e.posicion%circuito.longitud)+circuito.longitud)%circuito.longitud;
+      const intensidad=Math.max(0,...(circuito.zonasAficion??[]).map(z=>{const distancia=Math.abs(p-z);return Math.max(0,1-Math.min(distancia,circuito.longitud-distancia)/14000);}));
+      // Aliento sintetizado no verbal; aumenta al pasar por las tribunas.
+      suave(publico.gain,activa ? .035+intensidad*.075:0);
+      suave(aficion.gain,activa?intensidad*(.035+.028*Math.sin(ctx.currentTime*9)**2):0);
       suave(ruedas.gain,activa&&e.velocidad>25?(e.frenando ? .12:Math.min(.11,Math.abs(e.inclinacion)*.06+ (e.fueraPista ? .045:0))):0);
       if(activa){
         if(senal.luces>luces) tono(520,.13);
