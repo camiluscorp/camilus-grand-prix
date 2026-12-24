@@ -1,3 +1,4 @@
+import {PLAZAS_PARRILLA} from '../../constantes/rivales';
 import * as T from 'three';
 import {Recursos3D,agruparEstaticos,letrero} from '../../motor/tresD/visual';
 import type {TexturasUrbanas} from '../../motor/tresD/texturas';
@@ -41,7 +42,7 @@ export function crearPistaOficial(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas,
  banda(-6.94,-6.78,.012,blanco);banda(6.77,6.93,.014,blanco);
  const grid=datos(),negros=datos();
  for(let fila=0;fila<2;fila++)for(let col=0;col<20;col++){const d=tr.meta+fila*70;seg((fila+col)%2?grid:negros,d,d+70,-7+col*.7,-7+(col+1)*.7,.025);}
- for(let i=0;i<8;i++){const d=tr.meta-1300*(i+1),l=[-.62,0,.62][i%3]!*7;seg(grid,d-180,d-165,l-1.1,l+1.1,.027);seg(grid,d-180,d+140,l-1.1,l-1.02,.026);seg(grid,d-180,d+140,l+1.02,l+1.1,.026);}
+ for(const plaza of PLAZAS_PARRILLA){const d=tr.meta-plaza.distanciaMeta,l=plaza.lateral*7;seg(grid,d-245,d-225,l-1.1,l+1.1,.027);seg(grid,d-245,d+235,l-1.1,l-1.02,.026);seg(grid,d-245,d+235,l+1.02,l+1.1,.026);}
  mesh(grid,blanco);mesh(negros,r.material('#20242a'));
  // Marca de box de servicio y línea de velocidad.
  const marca=datos();for(const l of [-2.1,2.1])seg(marca,p.box-320,p.box+280,p.lateral+l-.09,p.lateral+l+.09,.038);
@@ -89,7 +90,7 @@ export function crearInstalacionesPits(escena:T.Scene,r:Recursos3D,t:TexturasUrb
    }
    b(g,0,.75,-2,2.8,1.5,1.0,rojo);b(g,0,1.56,-2,2.9,.16,1.1,gris);
    const cuerpo=b(g,0,3.65,5.25,8.45,.83,.23,rojo);cuerpo.castShadow=false;
-   letrero(r,g,Math.abs(d-p.box)<1000?'BOX CAMILUS':'BOX '+String(i).padStart(2,'0'),0,3.65,5.39,8.0,.73,'#182b3d',false);
+   letrero(r,g,Math.abs(d-p.box)<1000?'BOX JUGADOR':'BOX '+String(i).padStart(2,'0'),0,3.65,5.39,8.0,.73,'#182b3d',false);
    mob.farol(g,-3.7,4.0);
   });
  }
@@ -98,7 +99,7 @@ export function crearInstalacionesPits(escena:T.Scene,r:Recursos3D,t:TexturasUrb
  local(tr.meta,0,g=>{luces=mob.portico(g,nombre.toUpperCase());},true);
  local(p.entrada-2300,9.3,g=>mob.senal(g,['PIT IN  →','80 km/h']),true);
  local(p.salida-1200,p.lateral+3.6,g=>mob.senal(g,['PIT OUT','REINCORPORACIÓN']),true);
- local(p.box,p.lateral+4.1,g=>{letrero(r,g,'BOX CAMILUS',0,2.25,.0,6.2,.8,'#075b70');g.add(persona(r,573,true).grupo);},true);
+ local(p.box,p.lateral+4.1,g=>{letrero(r,g,'BOX JUGADOR',0,2.25,.0,6.2,.8,'#075b70');g.add(persona(r,573,true).grupo);},true);
  // Tribuna opuesta a los boxes, decorativa y separada del asfalto.
  local((p.entrada+p.salida)/2,-23,g=>{mob.tribuna(g,false);});
  escena.add(agruparEstaticos(bruto));

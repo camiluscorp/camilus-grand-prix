@@ -18,7 +18,7 @@ import type { Desaceleracion } from "../motor/carrera/desaceleracion";
 import { obtenerSenalSalida, dibujarSemaforoSalida } from "../motor/carrera/semaforoSalida";
 
 import { actualizarFisica } from "../motor/actualizacion";
-import { obtenerEstadisticasCarrera, posicionSalidaJugador } from "../motor/carrera/competicion";
+import { obtenerEstadisticasCarrera, posicionSalidaJugador, lateralSalidaJugador } from "../motor/carrera/competicion";
 import { obtenerEscenarioActivo } from "../escenarios/escenarioActivo";
 import { renderizarEscena } from "../motor/renderizador";
 
@@ -35,7 +35,7 @@ const estadoInicial = ():EstadoRenderizado => ({
   velocidad: 0,
   curvatura: 0,
 
-  posicionLateral: 0,
+  posicionLateral: lateralSalidaJugador(),
   inclinacion: 0,
 
   marcha: 1,

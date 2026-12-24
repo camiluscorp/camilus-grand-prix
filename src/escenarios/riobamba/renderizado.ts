@@ -1,3 +1,4 @@
+import {lateralMarcaParrilla} from '../../constantes/rivales';
 import { dibujarTribuna, dibujarPortico } from './competicionVisual';
 import {
   CIRCUITO_RIOBAMBA as C, ELEMENTOS_RIOBAMBA,
@@ -103,9 +104,9 @@ function carretera(ctx: Contexto, posicion: number, perfil: PerfilCarretera, anc
         banda(ctx, lejos, cerca, izq, izq + 1 / 6,
           (col + fila) % 2 === 0 ? '#f7f7f4' : '#20242a');
       }
-    } else if (d > C.longitud - 11_500 && (C.longitud - d) % 1_300 < 160) {
-      banda(ctx, lejos, cerca, -.79, -.20, '#eeeeea');
-      banda(ctx, lejos, cerca, .20, .79, '#eeeeea');
+    } else {
+      const lateral=lateralMarcaParrilla(C.longitud-d);
+      if(lateral!==undefined)banda(ctx,lejos,cerca,lateral-.17,lateral+.17,'#eeeeea');
     }
   }
 }

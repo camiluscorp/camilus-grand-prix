@@ -9,7 +9,8 @@ import { crearEscenarioPicoPlaca3D } from './picoPlaca/escenario3D';
 import { obtenerEscenarioActivo } from './escenarioActivo';
 import type { IdEscenario } from './escenarioActivo';
 
-const constructores:Record<IdEscenario,ConstructorEscenario3D>={riobamba:crearEscenarioRiobamba3D,quito:crearEscenarioQuito3D,tena:crearEscenarioTena3D,guayaquil:crearEscenarioGuayaquil3D,yahuarcocha:crearEscenarioYahuarcocha3D,riobambaUrbano:crearEscenarioRiobambaUrbano3D,picoPlaca:crearEscenarioPicoPlaca3D};
+import { crearEscenarioAmbato3D } from './ambato/escenario3D';
+const constructores:Record<IdEscenario,ConstructorEscenario3D>={riobamba:crearEscenarioRiobamba3D,quito:crearEscenarioQuito3D,tena:crearEscenarioTena3D,guayaquil:crearEscenarioGuayaquil3D,yahuarcocha:crearEscenarioYahuarcocha3D,riobambaUrbano:crearEscenarioRiobambaUrbano3D,picoPlaca:crearEscenarioPicoPlaca3D,ambato:crearEscenarioAmbato3D};
 export const crearEscenario3DActivo:ConstructorEscenario3D=(escena,recursos,texturas)=>{
   const constructor=constructores[obtenerEscenarioActivo().id as IdEscenario];
   if(!constructor)throw new Error('Escenario 3D no registrado');

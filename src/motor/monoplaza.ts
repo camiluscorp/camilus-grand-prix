@@ -1,3 +1,4 @@
+import {CARRERA} from '../constantes/carrera';
 import { CONDUCCION } from "../constantes/conduccion";
 
 import type { ProyeccionVehiculo } from "../escenarios/ContratoEscenario";
@@ -249,7 +250,7 @@ export function dibujarMonoplaza(
   contexto.textAlign = "center";
 
   contexto.fillText(
-    "CAMILUS",
+    "#"+CARRERA.jugador.id,
     0,
     16,
   );

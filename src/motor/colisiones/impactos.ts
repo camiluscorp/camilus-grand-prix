@@ -43,7 +43,7 @@ export function actualizarColisiones(estado: EstadoRenderizado, delta: number): 
     const a = vehiculos[i]!;
     for (let j = i + 1; j < vehiculos.length; j++) {
       const b = vehiculos[j]!;
-      if(asistido&&a===estado&&estado.posicionLateral>1.1)continue;
+      if(asistido&&a===estado&&Math.abs(estado.posicionLateral)>1.1)continue;
       if (Math.abs(distanciaRelativa(a.posicion, b.posicion, longitud)) >= C.longitudVehiculo ||
           Math.abs(a.posicionLateral - b.posicionLateral) >= C.anchoLateral) continue;
       if (obtenerSalud(a).espera > 0 || obtenerSalud(b).espera > 0) continue;

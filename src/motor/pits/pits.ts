@@ -45,13 +45,13 @@ export function actualizarPits(e:EstadoRenderizado,dt:number):boolean{
  const v0=e.velocidad;
  if(b.fase==='aproximacion'){
   const distancia=Math.max(0,(entrada-e.posicion)/100);
-  // Frenado progresivo desde la velocidad actual. Alineamiento a la entrada derecha.
+  // Frenado progresivo desde la velocidad actual. Alineamiento a la lado de entrada.
   const admisible=Math.sqrt((p.limite/3.6)**2+2*30*distancia)*3.6;
   const objetivo=Math.min(Math.max(p.limite,e.velocidad),admisible);
   e.velocidad=acercar(e.velocidad,objetivo,(objetivo<e.velocidad?180:65)*dt);
-  e.posicionLateral=acercar(e.posicionLateral,4.25/7,1.35*dt);
+  e.posicionLateral=acercar(e.posicionLateral,Math.sign(p.lateral)*4.25/7,1.35*dt);
   e.posicion=Math.min(entrada,e.posicion+e.velocidad/3.6*dt*100);
-  if(e.posicion>=entrada-.001){e.posicion=entrada;e.velocidad=Math.min(e.velocidad,p.limite);e.posicionLateral=4.25/7;b.fase='entrada';}
+  if(e.posicion>=entrada-.001){e.posicion=entrada;e.velocidad=Math.min(e.velocidad,p.limite);e.posicionLateral=Math.sign(p.lateral)*4.25/7;b.fase='entrada';}
  }else if(b.fase==='entrada'){
   const restante=Math.max(0,(box-e.posicion)/100);
   const objetivo=Math.min(p.limite,Math.sqrt(2*18*restante)*3.6);
@@ -67,7 +67,7 @@ export function actualizarPits(e:EstadoRenderizado,dt:number):boolean{
  }else if(b.fase==='salida'){
   const inicioUnion=salida-p.transicion;
   const enEspera=e.posicion>=inicioUnion-100&&e.posicion<inicioUnion+.1;
-  const trafico=enEspera&&obtenerRivales(e).some(r=>Math.abs(distanciaRelativa(inicioUnion,r.posicion,c.longitud))<2600&&r.posicionLateral>.1);
+  const trafico=enEspera&&obtenerRivales(e).some(r=>Math.abs(distanciaRelativa(inicioUnion,r.posicion,c.longitud))<2600&&r.posicionLateral*Math.sign(p.lateral)>.1);
   if(trafico){e.velocidad=0;}
   else{
    e.velocidad=acercar(e.velocidad,p.limite,65*dt);
@@ -77,7 +77,7 @@ export function actualizarPits(e:EstadoRenderizado,dt:number):boolean{
    e.posicion=siguiente;
   }
   e.posicionLateral=lateralPits(p.entrada+e.posicion-entrada,p)/7;
-  if(e.posicion>=salida-.001){e.posicion=salida;e.posicionLateral=4.25/7;b.fase='libre';}
+  if(e.posicion>=salida-.001){e.posicion=salida;e.posicionLateral=Math.sign(p.lateral)*4.25/7;b.fase='libre';}
  }
  e.curvatura=c.obtenerCurvatura(e.posicion);e.inclinacion*=Math.exp(-dt*6);e.marcha=calcularMarcha(e.velocidad);e.frenando=e.velocidad<v0-.1;e.fueraPista=false;
  return true;

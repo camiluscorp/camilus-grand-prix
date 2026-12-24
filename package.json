@@ -1,13 +1,14 @@
 {
   "name": "camilus-grand-prix",
   "private": true,
-  "version": "2.11.2",
+  "version": "2.16.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:parrilla": "node tests/parrilla.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

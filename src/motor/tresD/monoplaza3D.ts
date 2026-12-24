@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import { Recursos3D,letrero } from './visual';
 
 // Carrocería original: secciones elípticas de ancho y altura variables,
@@ -12,7 +13,7 @@ function fuselaje(secciones:number[][]) {
 }
 export function crearMonoplaza(r:Recursos3D,color:string,secundario='#f9fafb',nombre='CAMILUS',contacto:T.Texture) {
   const g=new T.Group(),b=r.caja.bind(r),car=r.material(color,.27,.18),claro=r.material(secundario,.32,.16),carbon=r.material('#161b22',.62,.15),goma=r.material('#181b21',.95),metal=r.material('#8b929c',.28,.75),negro=r.material('#080c12',.65);
-  const forma=(s:number[][],mat:T.Material,x=0)=>r.malla(g,fuselaje(s),mat,x,0,0);
+  const forma=(s:number[][],mat:T.Material,x=0)=>r.malla(g,r.geometria("fuselaje:"+JSON.stringify(s),()=>fuselaje(s)),mat,x,0,0);
   // Piso, difusor, nariz, pontones y cubierta del motor.
   b(g,0,.20,.15,1.62,.12,3.75,carbon);
   forma([[-2.35,.32,.12,.10],[-2.06,.38,.23,.15],[-1.35,.55,.28,.24],[-.65,.65,.36,.29],[.0,.64,.45,.30],[.85,.64,.48,.32],[1.65,.45,.24,.21],[2.05,.35,.09,.09]],car);
@@ -57,4 +58,37 @@ export function crearMonoplaza(r:Recursos3D,color:string,secundario='#f9fafb',no
   const sombra=new T.Mesh(new T.PlaneGeometry(3.4,5.8),new T.MeshBasicMaterial({map:contacto,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   sombra.rotation.x=-Math.PI/2;sombra.position.y=.012;g.add(sombra);
   return g;
+}
+
+
+/** Reduce las llamadas de dibujo de los 19 rivales sin perder la forma de cada
+ * coche. Conserva las ruedas como grupos independientes y sus sombras/placas. */
+export function compactarMonoplaza(auto:T.Group) {
+ function compactar(g:T.Group) {
+  for(const o of [...g.children])if(o instanceof T.Group)compactar(o);
+  const lotes=new Map<string,T.Mesh[]>();
+  for(const o of g.children){
+   if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial)||o.material.map)continue;
+   const k=o.material.uuid+':'+Number(o.castShadow)+':'+Number(o.receiveShadow);
+   const lista=lotes.get(k)??[];lista.push(o);lotes.set(k,lista);
+  }
+  for(const partes of lotes.values()){
+   if(partes.length<2)continue;
+   const geos=partes.map(o=>{
+    o.updateMatrix();
+    const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+    // Los materiales de estas piezas no usan texturas.
+    for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal')geo.deleteAttribute(k);
+    geo.applyMatrix4(o.matrix);return geo;
+   });
+   const combinada=mergeGeometries(geos);
+   geos.forEach(geo=>geo.dispose());
+   if(!combinada)continue;
+   const m=new T.Mesh(combinada,partes[0]!.material);
+   m.castShadow=partes[0]!.castShadow;m.receiveShadow=partes[0]!.receiveShadow;
+   combinada.computeBoundingSphere();
+   g.remove(...partes);g.add(m);
+  }
+ }
+ compactar(auto);return auto;
 }

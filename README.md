@@ -1,6 +1,6 @@
-# Camilus Grand Prix — 2.11.2
+# Camilus Grand Prix — 2.16.0
 
-Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Siete circuitos en Ecuador: cinco de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
+Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
 ## Ejecutar en Windows
 
@@ -32,9 +32,65 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Dirección: flechas izquierda y derecha / A y D.
 - Pausar/continuar: Escape o botones en pantalla.
 - Reiniciar: restaura la parrilla, cronómetro y daños.
-- Ocho pilotos (jugador y siete rivales), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
+- Veinte pilotos (jugador y diecinueve rivales, diez escuderías de dos coches), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.16.0 — Nueva selección de carrera
+
+- Preparación de carrera organizada en cuatro pasos: **Piloto → Escudería → Circuito → Carrera**. La navegación permite regresar o cambiar de paso conservando las selecciones; el nombre válido sigue siendo obligatorio.
+- Cabecera compacta y progreso visible. La guía completa de conducción está disponible desde cualquier paso y se adapta a las reglas del circuito seleccionado.
+- Garaje de diez equipos en tarjetas compactas, con un único panel de rendimiento para la escudería seleccionada: velocidad, aceleración, frenado, agarre, dorsal y compañero.
+- Parrilla de los 20 pilotos (incluye las 19 biografías) en una ventana independiente; los mapas de los ocho circuitos conservan cuatro columnas en escritorio y dos en móvil. Las leyendas y sectores completos se consultan bajo demanda.
+- Configuración de vueltas, dificultad, penalizaciones, gráficos y audio junto al resumen de salida. En circuitos de competición, se informa de reparación exclusiva en pits y no aparecen opciones de penalización urbana.
+- Navegación inferior accesible durante el desplazamiento, especialmente en móvil. Restablecer ajustes recupera los valores originales de carrera sin perder nombre, escudería ni circuito.
+- El botón «Preparar carrera» aplica los valores al motor existente. Se mantienen los ocho circuitos, la física, los diez equipos, los veinte pilotos, las reglas de pits/obstáculos, el podio y los controles de conducción.
+- Prueba opcional de interfaz: con Vite en ejecución, instalar Playwright para Python (`python -m pip install playwright` y `python -m playwright install chromium`), ejecutar `python tests/menu_seleccion.py`. Puede configurarse `CAMILUS_TEST_URL` si Vite usa otro puerto. Comprueba los cuatro pasos en 1180, 768, 390 y 320 px y el acceso a la carrera con Canvas 2D.
+
+## Novedades 2.15.0 — Identidad de los pilotos
+
+- Registro obligatorio de nombre o apodo al inicio, de 2 a 30 caracteres válidos. Admite tildes, espacios y signos habituales de nombres; elimina espacios redundantes.
+- El último nombre registrado se recuerda únicamente en el navegador (localStorage), se puede modificar en el menú y se conserva al restablecer la configuración. No requiere cuentas ni servicios externos.
+- 19 perfiles ficticios: nombre, nacionalidad, bandera, ciudad de origen, edad, descripción y estilo de conducción (atacante, técnico, calculador, constante o velocista). Los estilos ajustan ligeramente el ritmo, el margen de tráfico y la decisión de rebase de la IA; se mantienen las características mecánicas de cada escudería.
+- El jugador ocupa el primer dorsal de su escudería. Si elige otra distinta de Camilus Racing, el piloto desplazado ocupa el dorsal #1 libre, manteniendo las 19 identidades y los diez equipos de dos coches sin duplicados.
+- Identidad y compañero visibles en el registro, los dos nombres en el garaje y una galería desplegable de perfiles. Clasificación y podio muestran el nombre del piloto y la escudería por separado.
+- Los personajes son originales y ficticios, sin representar pilotos reales ni sus historiales deportivos.
+- Las pruebas `npm run test:parrilla` comprueban también validación de nombres, 19 perfiles únicos en las 80 parrillas, conservación de la identidad en clasificación/podio, velocidades y carreras automatizadas.
+
+## Novedades 2.14.0 — Parrilla de 20 monoplazas
+
+- Diez escuderías seleccionables, dos dorsales por equipo. El jugador sustituye el primer piloto del equipo elegido; el segundo permanece como compañero controlado por IA.
+- Tres niveles (puntero, media parrilla, en desarrollo), con velocidades máximas entre 298 y 340 km/h, aceleración, frenado y agarre distintos. Los dos vehículos comparten especificaciones y los pilotos IA tienen pequeñas diferencias de ritmo.
+- Parrilla escalonada de 20 plazas; se conserva el reto de partir desde la última posición. Todos los circuitos comparten la nueva parrilla y clasificación.
+- IA de adelantamiento y distancia de seguridad adaptadas al tráfico de 19 rivales. El modo de dificultad mantiene su función original sobre las penalizaciones urbanas.
+- Garaje compacto con fichas de rendimiento y dorsales; clasificación desplazable con compañero identificado y podio con los dorsales de los tres ganadores.
+- Los coches no visibles siguen simulándose. Las piezas 3D de los rivales se agrupan por material para reducir llamadas de dibujo, conservando las ruedas y la apariencia original.
+- Las reglas de reparación, los ocho circuitos y la ceremonia de la versión anterior se conservan. Los pits continúan siendo exclusivos del jugador.
+- Pruebas de regresión: ejecuta `npm run test:parrilla` para verificar las 80 parrillas, 1.680 resultados simulados, velocidades, tráfico y tres carreras completas automatizadas de una vuelta en Ambato. Las pruebas del motor no constituyen una medición de FPS en dispositivos reales.
+
+## Novedades 2.13.0 — Podio de ganadores
+
+- Ceremonia de premiación compartida en los ocho circuitos. Una vez finalizada la desaceleración, solo aparece si el jugador terminó en 1.º, 2.º o 3.º; las posiciones 4.º a 8.º y las descalificaciones conservan el resultado habitual sin celebración.
+- Podio 2.º–1.º–3.º, con colores de los equipos, modelo de monoplaza y piloto en 3D cuando la calidad gráfica y WebGL lo permiten. El modo de respaldo usa la ilustración 2D de los vehículos.
+- Juegos pirotécnicos animados de forma visual, sin sonido adicional. Pantalla de 7 segundos, cierre automático y botón «Ver resultados» para omitirla. Respeta la preferencia de movimiento reducido.
+- Utiliza el orden registrado al cruzar la meta del jugador, tal como la tabla de clasificación. No inventa tiempos de pilotos aún en pista ni modifica cronómetro, conducción, daños, reglas o resultados.
+- La presentación se activa una sola vez por carrera y cancela sus recursos al cerrar o reiniciar.
+
+## Novedades 2.12.1 — Tungurahua en erupción
+
+- Columna animada de ceniza que asciende desde el cráter del Tungurahua y se expande en una gran fumarola en forma de hongo. Partículas reutilizadas con texturas procedurales, deriva, expansión y pequeñas pulsaciones.
+- Resplandor incandescente en el cráter. Se reajusta la perspectiva del volcán para que la columna sea visible desde la pista.
+- Representación animada simplificada para Canvas 2D. Efecto exclusivamente escénico: no cambia el trazado, los peraltes, los pits ni la física de los ocho circuitos.
+
+## Novedades 2.12.0 — Ambato Oval GP
+
+- Óvalo original cerrado de 3,55 km, con sentido antihorario, dos rectas largas, dos cortas y cuatro curvas de 230 m de radio. No reproduce Indianapolis ni corresponde a un circuito real homologado de Ambato.
+- Cuatro curvas con peralte de hasta 14°; transiciones de 45 m, geometría real 3D y orientación del monoplaza según el asfalto. El peralte reduce de forma arcade el desplazamiento lateral y la limitación de velocidad de los rivales.
+- Modo de competición oficial dentro del juego: sin obstáculos urbanos ni comodines. Pits interiores a la izquierda, servicio completo de 3 s y límite de 80 km/h. Se conserva la asistencia de acceso, parada y reincorporación.
+- Mallas de seguridad, muros continuos en el exterior, tribunas con espectadores, boxes, semáforo y parrilla de salida.
+- Ambientación original alusiva a la Catedral de Ambato, parque Montalvo, estadio Bellavista, Quinta de Juan León Mera (Atocha), los Tres Juanes, Parque de las Flores, frutas y volcán Tungurahua. Ubicaciones estilizadas y no georreferenciadas; espectadores estáticos.
+- Se conserva el catálogo de cuatro circuitos por fila en escritorio y los siete trazados anteriores. Canvas 2D de respaldo con peralte visual simplificado.
+- Referencias: [atractivos turísticos del GAD Ambato](https://ambato.gob.ec/atractivos-turisticos/), [Atocha y Quinta de Juan León Mera](https://ambato.gob.ec/atocha-rincon-magico-del-ecuador-con-nuevo-rostro-para-el-turismo/), [referencia visual de la Catedral](https://www.lahora.com.ec/tungurahua/Alcaldesa-propone-que-Ambato-sea-sede-de-la-proxima-Asamblea-Constituyente-20250425-0069.html). No se redistribuyen fotografías externas.
 
 ## Novedades 2.11.2 — Quito Pico y Placa GP: Guajaló y movilidad urbana
 
@@ -108,7 +164,7 @@ Referencias documentales y visuales (no se redistribuyen sus imágenes):
 2. Al acercarte a la entrada, la asistencia toma los controles, frena y dirige el coche al carril de pits.
 3. Se aplica un límite de 80 km/h. Al llegar al box, el coche se detiene durante tres segundos y recupera el 100 % de integridad. Desde la versión 2.10.1, los circuitos oficiales solo permiten la reparación en pits.
 4. El coche sale por el carril de incorporación; al completar la maniobra se devuelve el control al jugador.
-5. El cronómetro y los siete rivales siguen avanzando durante el servicio. Los rivales permanecen en la pista en esta versión; solo el jugador puede entrar a pits.
+5. El cronómetro y los diecinueve rivales siguen avanzando durante el servicio. Los rivales permanecen en la pista en esta versión; solo el jugador puede entrar a pits.
 
 La geometría de pista es una digitalización aproximada de los diagramas, ajustada por longitud de arco, no una reproducción topográfica ni una homologación deportiva. Los paisajes e instalaciones son modelos 3D estilizados; no se reproduce la elevación real. La ubicación exacta de los pits y sus reglas de servicio son decisiones del videojuego. El trazado semipermanente de Riobamba corresponde a la variante histórica documentada en el parque industrial, no a todos los recorridos urbanos que se hayan disputado en la ciudad.
 
