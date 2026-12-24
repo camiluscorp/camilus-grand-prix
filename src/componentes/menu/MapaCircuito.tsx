@@ -24,7 +24,8 @@ export default function MapaCircuito({ vista, nombre }: { vista: VistaCircuito; 
     const ang=Math.atan2(vista.direccionMeta.y,vista.direccionMeta.x)*180/Math.PI;
     const puente=vista.pasoElevado?vista.puntos.filter(p=>p.distancia>=vista.pasoElevado!.inicio&&p.distancia<=vista.pasoElevado!.fin).map((p,i)=>`${i?'L':'M'}${coord(p)}`).join(' '):'';
     const pits=vista.carrilPits?.map((p,i)=>`${i?"L":"M"}${coord(p)}`).join(" ")??"";
-    return {circuito,tramos,puente,pits,metaX:x(vista.meta.x),metaY:y(vista.meta.y),ang};
+    const tuneles=vista.tuneles?.map(t=>vista.puntos.filter(p=>p.distancia>=t.inicio&&p.distancia<=t.fin).map((p,i)=>`${i?"L":"M"}${coord(p)}`).join(" "))??[];
+    return {circuito,tramos,puente,pits,tuneles,metaX:x(vista.meta.x),metaY:y(vista.meta.y),ang};
   },[vista]);
   return <div className="mapa-circuito">
     <svg viewBox="0 0 380 202" role="img" aria-label={`Trazado de ${nombre}, sectores y salida/meta`}>
@@ -32,6 +33,7 @@ export default function MapaCircuito({ vista, nombre }: { vista: VistaCircuito; 
       <path d={datos.circuito} fill="none" stroke="#475569" strokeWidth="11" strokeLinejoin="round" strokeLinecap="round"/>
       {datos.tramos.map((t,i)=><path key={i} d={t.d} stroke={t.color} fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/>)}
       {datos.puente&&<><path d={datos.puente} fill="none" stroke="#020617" strokeWidth="14" strokeLinecap="round"/><path d={datos.puente} fill="none" stroke="#bfc3ff" strokeWidth="7" strokeLinecap="round"/></>}
+      {datos.tuneles.map((d,i)=><path key={i} d={d} fill="none" stroke="#f8fafc" strokeWidth="2.6" strokeDasharray="3 2" strokeLinecap="round"/>)}
       {datos.pits&&<path d={datos.pits} fill="none" stroke="#e7f5ff" strokeDasharray="3 2" strokeWidth="2.2" strokeLinecap="round"/>}
       <g transform={`translate(${datos.metaX},${datos.metaY}) rotate(${datos.ang})`}>
         <rect x="-5" y="-11" width="10" height="22" rx="1" fill="#f8fafc" stroke="#020617" strokeWidth="1.5"/>
@@ -42,6 +44,7 @@ export default function MapaCircuito({ vista, nombre }: { vista: VistaCircuito; 
     <div className="leyenda-circuito">
       {vista.sectores.map((s,i)=><span key={s.inicio}><i style={{background:s.color}}/> S{i+1} · {s.nombre}</span>)}
       <span><i className="damero-circuito"/> Salida/meta y sentido</span>
+      {vista.tuneles&&<span><i style={{background:"#f8fafc"}}/> Túneles</span>}
       {vista.carrilPits&&<span><i style={{background:"#dff6ff"}}/> Pits</span>}
       {vista.pasoElevado&&<span><i style={{background:"#bfc3ff"}}/> Paso elevado</span>}
     </div>

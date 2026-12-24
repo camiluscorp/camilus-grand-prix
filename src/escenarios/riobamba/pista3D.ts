@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {dividirMallaEstatica} from '../../motor/tresD/lotesEspaciales';
 import { Recursos3D } from '../../motor/tresD/visual';
 import type { TexturasUrbanas } from '../../motor/tresD/texturas';
 import { pose } from './ciudad3D';
@@ -8,7 +9,7 @@ import type {PosicionEscenario3D} from '../ContratoEscenario3D';
 import type {PuntoObstaculo} from '../../modelos/Obstaculo';
 
 export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas,
-  trazado:{pose:(d:number,l:number)=>PosicionEscenario3D;circuito:{longitud:number;posicionMeta:number};bocacalles:readonly PuntoObstaculo[];cruces:readonly PuntoObstaculo[]}={pose, circuito:CIRCUITO_RIOBAMBA, bocacalles:BOCACALLES_RIOBAMBA, cruces:CRUCES_RIOBAMBA}) {
+  trazado:{pose:(d:number,l:number)=>PosicionEscenario3D;circuito:{longitud:number;posicionMeta:number};bocacalles:readonly PuntoObstaculo[];cruces:readonly PuntoObstaculo[];lotesEspaciales?:boolean}={pose, circuito:CIRCUITO_RIOBAMBA, bocacalles:BOCACALLES_RIOBAMBA, cruces:CRUCES_RIOBAMBA}) {
   const {pose,circuito:CIRCUITO_RIOBAMBA,bocacalles:BOCACALLES_RIOBAMBA,cruces:CRUCES_RIOBAMBA}=trazado;
   const total=CIRCUITO_RIOBAMBA.longitud, paso=200;
   type Datos={v:number[],uv:number[]};
@@ -21,7 +22,9 @@ export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(datos.v,3));g.setAttribute('uv',new T.Float32BufferAttribute(datos.uv,2));g.computeVertexNormals();
     // Todas las franjas son horizontales; las normales deben mirar arriba.
     const n=g.getAttribute('normal');for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);
-    mat.side=T.DoubleSide;const m=new T.Mesh(g,mat);m.receiveShadow=true;escena.add(m);
+    if(trazado.lotesEspaciales&&datos.v.length===0){g.dispose();return;}
+    mat.side=T.DoubleSide;
+    for(const geo of trazado.lotesEspaciales?dividirMallaEstatica(g):[g]){const m=new T.Mesh(geo,mat);m.receiveShadow=true;if(trazado.lotesEspaciales)m.userData.lotePicoPlaca=1050;escena.add(m);}
   }
   function banda(l:number,u:number,y:number,mat:T.MeshStandardMaterial,escala=2){
     const datos:Datos={v:[],uv:[]};for(let d=0;d<total;d+=paso)segmento(datos,d,Math.min(d+paso,total),l,u,y,escala);malla(datos,mat);

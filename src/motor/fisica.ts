@@ -1,5 +1,5 @@
 import { CONDUCCION } from "../constantes/conduccion";
-import { obtenerCurvaturaCircuito } from "../escenarios/escenarioActivo";
+import { obtenerCurvaturaCircuito, obtenerEscenarioActivo } from "../escenarios/escenarioActivo";
 
 import type {
   ControlesConduccion,
@@ -65,6 +65,9 @@ export function actualizarFisica(
     estado.velocidad -=
       CONDUCCION.desaceleracion * delta;
   }
+
+  const pendiente = obtenerEscenarioActivo().obtenerPendiente?.(estado.posicion) ?? 0;
+  if (estado.velocidad > 0) estado.velocidad -= 22 * pendiente * delta;
 
   estado.velocidad = limitar(
     estado.velocidad,

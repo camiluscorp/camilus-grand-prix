@@ -15,6 +15,7 @@ export interface VistaCircuito {
   direccionMeta: { x: number; y: number };
   carrilPits?: readonly PuntoVistaCircuito[];
   pasoElevado?: {inicio:number;fin:number};
+  tuneles?: readonly {inicio:number;fin:number}[];
 }
 
 /** API común de los circuitos. Distancias longitudinales expresadas en cm. */
@@ -30,6 +31,8 @@ export interface ContratoEscenario {
   readonly oficial?: boolean;
 
   obtenerCurvatura(posicion: number): number;
+  /** Pendiente como proporción vertical/horizontal; solo si existe desnivel en el escenario. */
+  obtenerPendiente?(posicion:number):number;
 
   dibujar(
     contexto: CanvasRenderingContext2D,

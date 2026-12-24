@@ -1,6 +1,6 @@
-# Camilus Grand Prix — 2.10.1
+# Camilus Grand Prix — 2.11.1
 
-Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Seis circuitos en Ecuador: cuatro de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
+Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Siete circuitos en Ecuador: cinco de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
 ## Ejecutar en Windows
 
@@ -35,6 +35,40 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Ocho pilotos (jugador y siete rivales), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.11.1 — Quito Pico y Placa GP: escenarios y fluidez
+
+- Nuevo monumento del Ciclista de una rueda, con gorra verde, camiseta turquesa, pantalón naranja, pedestal y redondel; es una reinterpretación arcade original, no una copia exacta de la obra.
+- TelefériQo con estación de mayor tamaño, cabinas, cables y torres en la ladera despejada. Mirador de Guápulo con parqueadero, vehículos estacionados y señalización.
+- En el intercambiador General Rumiñahui el circuito pasa por el tablero superior de la avenida Simón Bolívar; el tráfico y la autopista transversal se representan en el nivel inferior.
+- Sector sur: Universidad Politécnica Salesiana (Campus Sur), estadio Gonzalo Pozo Ripalda de Aucas, Quicentro Sur y estación Morán Valverde del Metro de Quito, con volúmenes, rótulos y colores distintivos. La posición se condensa para el recorrido ficticio.
+- Mayor relieve, con elevaciones relativas de 14 a 173 m y pendientes aproximadas de +14,4 % / −22,0 %; no son mediciones topográficas reales.
+- Corrección de continuidad angular: eje periódico interpolado mediante spline cúbica, tangente continua y cámara de persecución suavizada en Pico y Placa. La física, los obstáculos y el minimapa utilizan el mismo eje.
+- Los bloques urbanos se construyen antes de la carrera, los lotes estáticos de la carretera y el relieve se subdividen espacialmente, se descartan lotes fuera del radio visible y se precalcula el dibujo estático del minimapa. El modo Canvas 2D de respaldo incorpora versiones simplificadas de los nuevos hitos.
+- Se conservan los siete circuitos, los 20 puntos de obstáculos y los tres comodines del circuito ficticio. No se alteran las reglas de pits de los autódromos oficiales.
+- Referencias visuales: [escultura del Ciclista](https://gk.city/2025/10/02/esculturas-de-quito-como-se-escribe-la-ciudad-en-piedra-hierro-y-bronce/), [Campus Sur de UPS](https://www.ups.edu.ec/en/contactos) y [fachada Quicentro Sur](https://x.com/QuicentroSur/status/1514748837981741064).
+
+## Novedades 2.11.0 — Quito Pico y Placa GP
+
+Nuevo circuito ficticio callejero de **14,20 km por vuelta**, basado en el mapa de límites de la restricción vehicular proporcionado por el usuario (febrero de 2021). Se representa de forma horizontal, con el norte a la derecha, como en el mapa de referencia. No es una ruta GPS, una medición oficial del perímetro ni una indicación de la regulación vigente.
+
+- Recorrido estilizado por la avenida Mariscal Sucre (Occidental), el sector del Panecillo, los túneles San Diego, San Roque y San Juan, el TelefériQo, El Condado, Córdova Galarza, la Escuela Superior de Policía, Los Narcisos y el puente Villorita.
+- Retorno por el intercambiador Carapungo, la Simón Bolívar (Oriental), el redondel del Ciclista, Parque Metropolitano Guangüiltagua, Guápulo, el intercambiador General Rumiñahui, Guajaló y Morán Valverde.
+- Túneles 3D con interior, luces, portales y murales geométricos originales; se atraviesan tres pasos independientes, con longitudes condensadas.
+- Monumento estilizado de la Virgen del Panecillo sobre una colina, con alas, pedestal y corona; bosque, miradores, barrios, taludes, guardarraíles y redondeles decorativos junto al carril; pasos elevados en Carapungo y General Rumiñahui.
+- Elevación continua (6 a 101 metros relativos al modelo), pendiente visible en el minimapa y efecto arcade suave de subida/bajada sobre la velocidad de piloto y rivales. La altitud y las pendientes no provienen de un levantamiento topográfico.
+- 20 puntos configurables de baches, peatones, autos, buses y perros; se conservan penalizaciones según dificultad, advertencias y tres comodines de reparación por carrera. Sin pits.
+- Se mantiene el catálogo de hasta cuatro circuitos por fila y los seis escenarios previos, incluidos los dos oficiales con reparación exclusiva en pits.
+- El Canvas 2D de respaldo mantiene el trazado, señales de túneles, pendiente y representación simplificada de los hitos.
+
+Referencias documentales y visuales (no se redistribuyen sus imágenes):
+- [AMT, Resolución SM-2021-0277, art. 15: límites de Pico y Placa](https://www.amt.gob.ec/files/ResolucionPicoyPlaca/sm-2021-0277_instructivo.pdf).
+- [EPMTPQ, Rendición de cuentas 2014, Corredor Sur Occidental y túneles](https://pasajeros.quito.gob.ec/wp-content/uploads/2024/08/Informe_Rendicion_de_Cuentas.pdf).
+- [El Telégrafo, portal del túnel San Juan](https://www.eltelegrafo.com.ec/noticias/nacionales/44/cierre-vial-por-un-siniestro-de-transito-dentro-del-tunel-de-san-juan).
+- [Ecuavisa, portal del túnel San Roque](https://www.ecuavisa.com/quito/quito-los-conductores-temen-pasar-por-el-tunel-de-san-roque-donde-sujetos-exigen-dinero-para-no-danar-los-autos-20240306-0002.html).
+- [Postcards & Places, Virgen del Panecillo](https://www.postcardsandplaces.com/stories/5-top-landmarks-in-quito-ecuador).
+- [TelefériQo, acceso desde la Occidental](https://teleferico.com.ec/como-llegar/).
+- [UCE, Av. Simón Bolívar, Redondel del Ciclista, Guápulo y Parque Metropolitano](https://www.dspace.uce.edu.ec/bitstreams/147085ff-f547-4f93-8bd3-b203be7757a7/download).
 
 ## Novedades 2.10.1 — Reparación exclusiva en pits
 
