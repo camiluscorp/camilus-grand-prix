@@ -55,7 +55,10 @@ export const HITOS={
  ruminahui:ancla(367,290),guajalo:ancla(85,138),morVal:ancla(19,88)
 };
 // Se condensan los cuatro hitos del sur a lo largo de Morán Valverde.
-export const HITOS_SUR={aucas:HITOS.morVal-27000,ups:HITOS.morVal-15000,quicentro:HITOS.morVal-2500,metro:HITOS.morVal+8500} as const;
+// Orden a lo largo de la vuelta: Guajaló → Quicentro → UPS y Aucas
+// enfrentados en un tramo continuo → estación junto al edificio universitario.
+const campus=HITOS.morVal-31000;
+export const HITOS_SUR={quicentro:campus-9000,ups:campus,aucas:campus,metro:campus+3500} as const;
 export const TUNELES=[
  {nombre:'SAN DIEGO',centro:HITOS.sanDiego,longitud:12500,color:'#d16d44'},
  {nombre:'SAN ROQUE',centro:HITOS.sanRoque,longitud:15500,color:'#cb4255'},
@@ -69,8 +72,8 @@ export const SECTORES:readonly SectorVistaCircuito[]=[
  {nombre:'Córdova Galarza / Villorita',inicio:HITOS.policia-18000,fin:HITOS.carapungo+24000,color:'#63c9e2'},
  {nombre:'Simón Bolívar / Ciclista',inicio:HITOS.carapungo+24000,fin:HITOS.metropolitano+14500,color:'#85db96'},
  {nombre:'Metropolitano / Guápulo',inicio:HITOS.metropolitano+14500,fin:HITOS.ruminahui+20000,color:'#38ba94'},
- {nombre:'Oriental / Guajaló',inicio:HITOS.ruminahui+20000,fin:HITOS.morVal-36000,color:'#8fbaff'},
- {nombre:'Morán Valverde / Retorno',inicio:HITOS.morVal-36000,fin:LONGITUD,color:'#e9d88a'},
+ {nombre:'Oriental / Sur',inicio:HITOS.ruminahui+20000,fin:HITOS.guajalo-12500,color:'#8fbaff'},
+ {nombre:'Guajaló / Morán Valverde',inicio:HITOS.guajalo-12500,fin:LONGITUD,color:'#e9d88a'},
 ];
 export function obtenerSector(d:number){const p=posicionCircuito(d);return Math.max(0,SECTORES.findIndex(s=>p>=s.inicio&&p<s.fin));}
 // Perfil vertical original y continuo; elevaciones relativas a la pista, no altitudes topográficas.
@@ -78,7 +81,7 @@ const NIVELES=[
  [0,15],[HITOS.panecillo,35],[HITOS.sanJuan,60],[HITOS.teleferico,125],
  [HITOS.condado,60],[HITOS.villorita,14],[HITOS.carapungo,58],[HITOS.ciclista,132],
  [HITOS.metropolitano,173],[HITOS.guapulo,108],[HITOS.ruminahui-18000,67],[HITOS.ruminahui+18000,64],
- [HITOS.guajalo,85],[HITOS.morVal-45000,30],[HITOS.morVal,15],[LONGITUD,15],
+ [HITOS.guajalo-11500,73],[HITOS.guajalo,86],[HITOS.guajalo+11500,69],[HITOS.morVal-45000,30],[HITOS.morVal,15],[LONGITUD,15],
 ] as const;
 export function altura(d:number){
  const p=posicionCircuito(d);let i=0;

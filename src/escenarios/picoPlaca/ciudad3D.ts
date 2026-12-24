@@ -4,6 +4,7 @@ import type {TexturasUrbanas} from '../../motor/tresD/texturas';
 import {MobiliarioRiobamba as Mobiliario} from '../riobamba/mobiliario3D';
 import {persona} from '../riobamba/vidaUrbana3D';
 import {pose,LONGITUD,META,HITOS,HITOS_SUR,obtenerSector,distanciaPista,enTunel,posicionCircuito,pendiente,TUNELES} from './trazado';
+import {cercaPasarela,cercaParada} from './ubicaciones';
 import {BOCACALLES,CRUCES} from './obstaculos';
 
 export const CARTELES=[
@@ -20,10 +21,10 @@ export const CARTELES=[
  {d:HITOS.guapulo-5500,l:1,texto:'GUÁPULO',detalle:'VISTA A LOS VALLES'},
  {d:HITOS.ruminahui-6500,l:1,texto:'AUTOPISTA GRAL. RUMIÑAHUI',detalle:'INTERCAMBIADOR'},
  {d:HITOS.guajalo-6500,l:1,texto:'PUENTE DE GUAJALÓ',detalle:'SUR DE QUITO'},
- {d:HITOS.morVal-36000,l:1,texto:'AV. MORÁN VALVERDE',detalle:'SUR DE QUITO'},
- {d:HITOS_SUR.aucas-7000,l:1,texto:'ESTADIO DEL AUCAS',detalle:'GONZALO POZO RIPALDA'},
- {d:HITOS_SUR.ups-6000,l:-1,texto:'UNIVERSIDAD POLITÉCNICA SALESIANA',detalle:'CAMPUS SUR'},
+ {d:HITOS.guajalo+13000,l:1,texto:'AV. MORÁN VALVERDE',detalle:'SUR DE QUITO'},
  {d:HITOS_SUR.quicentro-6500,l:1,texto:'QUICENTRO SUR',detalle:'CENTRO COMERCIAL'},
+ {d:HITOS_SUR.ups-6500,l:-1,texto:'UNIVERSIDAD POLITÉCNICA SALESIANA',detalle:'CAMPUS SUR'},
+ {d:HITOS_SUR.aucas-6500,l:1,texto:'ESTADIO DEL AUCAS',detalle:'GONZALO POZO RIPALDA'},
  {d:HITOS_SUR.metro-3500,l:-1,texto:'METRO DE QUITO',detalle:'ESTACIÓN MORÁN VALVERDE'}
 ];
 const BLOQUE=18000;
@@ -45,6 +46,7 @@ export function crearCiudadPicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrban
  {d:HITOS.teleferico,l:-1,antes:42000,despues:12000},{d:HITOS.ciclista,l:1,antes:32000,despues:12000},
  {d:HITOS.ciclista,l:-1,antes:32000,despues:12000},{d:HITOS.guapulo,l:-1,antes:21000,despues:10000},
  {d:HITOS.ruminahui,l:1,antes:24000,despues:12000},{d:HITOS.ruminahui,l:-1,antes:24000,despues:12000},
+ {d:HITOS.guajalo,l:1,antes:18000,despues:15000},{d:HITOS.guajalo,l:-1,antes:18000,despues:15000},
  {d:HITOS_SUR.aucas,l:1,antes:24000,despues:6500},{d:HITOS_SUR.ups,l:-1,antes:21000,despues:5500},
  {d:HITOS_SUR.quicentro,l:1,antes:21000,despues:6500},{d:HITOS_SUR.metro,l:-1,antes:12000,despues:4500}];
  function cercaHito(d:number){return [...Object.values(HITOS),...Object.values(HITOS_SUR)].some(h=>Math.abs(d-h)<7500);}
@@ -55,8 +57,9 @@ export function crearCiudadPicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrban
   for(const a of CARTELES)if(a.d>=inicio&&a.d<fin&&!enTunel(a.d,1100))colocar(bruto,a.d,a.l*13,g=>mob.senal(g,[a.texto,a.detalle]),true);
   for(let d=inicio+800;d<fin;d+=1900){
    const sector=obtenerSector(d),verde=sector===4||sector===5||sector===6,moderno=sector===2||sector===3||sector===7;
-   if(!libre(d)||[HITOS.carapungo,HITOS.ruminahui].some(h=>Math.abs(d-h)<4000))continue;
+   if(!libre(d)||cercaPasarela(d)||[HITOS.carapungo,HITOS.ruminahui,HITOS.guajalo].some(h=>Math.abs(d-h)<4000))continue;
    for(const l of [-1,1]){
+    if(cercaParada(d,l,2400))continue;
     const hito=cercaHito(d);
     // Corredor visual hacia la colina del Panecillo: ninguna fachada alta
     // ni árbol alto oculta el monumento durante la aproximación.
@@ -76,7 +79,7 @@ export function crearCiudadPicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrban
   }
   // Protección junto a la quebrada, muros y barandas iluminados por el sol.
   for(let d=inicio;d<fin;d+=650){
-   if(enTunel(d,1500)||BOCACALLES.some(o=>Math.abs(o.distancia-d)<1100))continue;
+   if(enTunel(d,1500)||cercaPasarela(d,2500)||cercaParada(d,1,1200)||cercaParada(d,-1,1200)||BOCACALLES.some(o=>Math.abs(o.distancia-d)<1100))continue;
    const s=obtenerSector(d);if(s<2||s===7)continue;
    for(const l of [-1,1]){
     const p=pose(d,l*12.3),q=pose(Math.min(d+650,fin),l*12.3);
@@ -87,7 +90,7 @@ export function crearCiudadPicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrban
    }
   }
   for(let d=inicio+1500;d<fin;d+=4400){
-   if(!libre(d)||cercaHito(d)||obtenerSector(d)>=4&&obtenerSector(d)<=6)continue;
+   if(!libre(d)||cercaPasarela(d,3000)||cercaHito(d)||obtenerSector(d)>=4&&obtenerSector(d)<=6)continue;
    for(let j=0;j<3;j++)colocar(bruto,d+j*150,-8.8,g=>g.add(persona(r,d+j,true).grupo));
   }
   // Carteles de pendientes en las secciones más pronunciadas.

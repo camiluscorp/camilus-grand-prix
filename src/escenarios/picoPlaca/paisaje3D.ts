@@ -16,6 +16,7 @@ export function crearPaisajePicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrba
  // La franja vial de alta resolución evita baches de terreno sobre el asfalto.
  const paso=24,nx=Math.ceil((maxX-minX)/paso),nz=Math.ceil((maxZ-minZ)/paso),v:number[]=[],uv:number[]=[],col:number[]=[],idx:number[]=[];
  const puente=pose(HITOS.ruminahui),puX=Math.cos(puente.ang),puZ=Math.sin(puente.ang);
+ const guajalo=pose(HITOS.guajalo),gx=Math.cos(guajalo.ang),gz=Math.sin(guajalo.ang);
  const verde=new T.Color('#729256'),seco=new T.Color('#9a9b63'),valle=new T.Color('#4c7855');
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
   const x=minX+i*(maxX-minX)/nx,z=minZ+j*(maxZ-minZ)/nz;
@@ -29,6 +30,11 @@ export function crearPaisajePicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrba
   const crossU=u*Math.cos(.66)-l*Math.sin(.66),crossL=l*Math.cos(.66)+u*Math.sin(.66);
   if(Math.abs(crossU)<53&&Math.abs(crossL)<160){const f=Math.max(0,Math.min(1,(53-Math.abs(crossU))/24,(160-Math.abs(crossL))/35));h=Math.min(h,puente.y-11*f-2);}
   if(u>-125&&u<65&&l>18&&l<100){const f=Math.max(0,Math.min(1,(l-18)/12,(100-l)/15,(u+125)/15,(65-u)/15));h=Math.min(h,puente.y-10*f-2);}
+  // Cota inferior del intercambiador de Guajaló y su ramal de enlace.
+  const gu=(x-guajalo.x)*gx+(z-guajalo.z)*gz,gl=-(x-guajalo.x)*gz+(z-guajalo.z)*gx;
+  const guCruce=gu*Math.cos(.35)-gl*Math.sin(.35),glCruce=gl*Math.cos(.35)+gu*Math.sin(.35);
+  if(Math.abs(guCruce)<42&&Math.abs(glCruce)<125){const f=Math.max(0,Math.min(1,(42-Math.abs(guCruce))/18,(125-Math.abs(glCruce))/25));h=Math.min(h,guajalo.y-11*f-1);}
+  if(gu>-110&&gu<40&&gl>17&&gl<90){const f=Math.max(0,Math.min(1,(gl-17)/11,(90-gl)/15,(gu+110)/16,(40-gu)/16));h=Math.min(h,guajalo.y-12*f-1);}
   v.push(x,h,z);uv.push(x/14,z/14);
   const c=verde.clone().lerp(oriental?valle:seco,.18+.3*Math.sin(x*.012+z*.009)**2);col.push(c.r,c.g,c.b);
   if(i<nx&&j<nz){const k=j*(nx+1)+i;idx.push(k,k+nx+1,k+1,k+1,k+nx+1,k+nx+2);}
@@ -41,8 +47,8 @@ export function crearPaisajePicoPlaca(escena:T.Scene,r:Recursos3D,t:TexturasUrba
   for(const [a,b,mat] of [[11.9,17,grava],[17,34,suelo],[34,52,suelo]] as const){
    const vv:number[]=[],uu:number[]=[];
    function alturaL(d:number,w:number){const z=(w-17)/35;return -.40 - Math.max(0,z)*5 +(enTunel(d,1700)?0:Math.max(0,z)*Math.sin(d/36000)*.7);}
-   for(let d=0;d<LONGITUD;d+=350){const f=Math.min(d+350,LONGITUD);const rel=(d+f)/2-HITOS.ruminahui;
-   if(Math.abs(rel)<(a>=17?5800:1800)||l===1&&a>=17&&rel>-12500&&rel<2500)continue;const q=pose(d,l*a),w=pose(d,l*b),e=pose(f,l*a),rr=pose(f,l*b);vv.push(q.x,q.y+alturaL(d,a),q.z,w.x,w.y+alturaL(d,b),w.z,e.x,e.y+alturaL(f,a),e.z,w.x,w.y+alturaL(d,b),w.z,rr.x,rr.y+alturaL(f,b),rr.z,e.x,e.y+alturaL(f,a),e.z);uu.push(a/8,d/600,b/8,d/600,a/8,f/600,b/8,d/600,b/8,f/600,a/8,f/600);}
+   for(let d=0;d<LONGITUD;d+=350){const f=Math.min(d+350,LONGITUD);const rel=(d+f)/2-HITOS.ruminahui,relG=(d+f)/2-HITOS.guajalo;
+   if(Math.abs(rel)<(a>=17?5800:1800)||l===1&&a>=17&&rel>-12500&&rel<2500||Math.abs(relG)<(a>=17?5000:1800)||l===1&&a>=17&&relG>-10500&&relG<2600)continue;const q=pose(d,l*a),w=pose(d,l*b),e=pose(f,l*a),rr=pose(f,l*b);vv.push(q.x,q.y+alturaL(d,a),q.z,w.x,w.y+alturaL(d,b),w.z,e.x,e.y+alturaL(f,a),e.z,w.x,w.y+alturaL(d,b),w.z,rr.x,rr.y+alturaL(f,b),rr.z,e.x,e.y+alturaL(f,a),e.z);uu.push(a/8,d/600,b/8,d/600,a/8,f/600,b/8,d/600,b/8,f/600,a/8,f/600);}
    const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(vv,3));gg.setAttribute('uv',new T.Float32BufferAttribute(uu,2));gg.computeVertexNormals();mat.side=T.DoubleSide;for(const geo of dividirMallaEstatica(gg)){const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;mesh.userData.lotePicoPlaca=1000;escena.add(mesh);}
   }
  }

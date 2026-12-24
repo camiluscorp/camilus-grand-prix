@@ -30,6 +30,8 @@ export function crearHitosSur(bruto:T.Group,r:Recursos3D,t:TexturasUrbanas){
  for(let x=-29;x<=29;x+=7.25)b(aucas,x,2.8,44.5,3.3,4.8,.16,osc);
  nombre(aucas,'ESTADIO GONZALO POZO RIPALDA',0,6.6,44.48,62,2.8,'#a82121');
  nombre(aucas,'S. D. AUCAS',0,10.45,44.49,29,3.1,'#a82121');
+ const lateralEstadio=letrero(r,aucas,'S. D. AUCAS',-34.01,8.6,0,35,2.5,'#a82121',false);lateralEstadio.rotation.y=-Math.PI/2;
+ const lateralEstadio2=letrero(r,aucas,'ESTADIO GONZALO POZO RIPALDA',-34.02,6.1,0,54,1.7,'#a82121',false);lateralEstadio2.rotation.y=-Math.PI/2;
  for(const x of [-33,33])for(const z of [-41,41]){
   b(aucas,x,16,z,.65,32,.65,osc);b(aucas,x,31.4,z,5,2.3,.6,osc);
   for(let j=0;j<4;j++)b(aucas,x-1.65+j*1.1,31.5,z+.34,.94,1.55,.12,blanco);
@@ -46,6 +48,7 @@ export function crearHitosSur(bruto:T.Group,r:Recursos3D,t:TexturasUrbanas){
  nombre(ups,'UNIVERSIDAD POLITÉCNICA',-18,17.2,10.2,17,1.42,'#194c75');
  nombre(ups,'SALESIANA · CAMPUS SUR',-18,15.7,10.21,17,1.25,'#194c75');
  nombre(ups,'UPS',3,11.6,11.7,10,2.6,'#194c75');
+ const lateralUPS=letrero(r,ups,'UPS · CAMPUS SUR',27.1,13.6,-4,17,2.1,'#194c75',false);lateralUPS.rotation.y=Math.PI/2;
  for(let i=0;i<7;i++){const mat=[azul,amarillo,rojo,vidrio][i%4]!;const q=b(ups,21,3.2+i*1.68,5.10,10.9,1.4,.22,mat);q.rotation.z=(i%2?1:-1)*.14;}
  b(ups,0,.18,14.6,50,.36,3.1,verde);
  // Quicentro Sur: fachada azul de tres naves arqueadas, vidrio y cubierta
