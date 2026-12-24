@@ -3,6 +3,7 @@ import type {PosicionEscenario3D} from '../ContratoEscenario3D';
 import { Recursos3D,letrero,aleatorio } from '../../motor/tresD/visual';
 import type { TipoObstaculo,Obstaculo } from '../../modelos/Obstaculo';
 import { pose } from './ciudad3D';
+import type {EstiloBus} from '../quito/busesQuito';
 import { OBSTACULOS as C } from '../../constantes/obstaculos';
 
 const ropa=['#e1b33d','#ad3141','#355d95','#51795b','#ded7ca','#7a4a87','#c66930','#263744'];
@@ -72,8 +73,8 @@ function animal(r:Recursos3D,vaca:boolean):FiguraUrbana{
   return {grupo:g,animar(t,movimiento){patas.forEach((p,i)=>p.rotation.x=movimiento?Math.sin(t*9+(i===0||i===3?0:Math.PI))*.38:0);}};
 }
 
-function vehiculo(r:Recursos3D,bus:boolean,rotuloBus:string):FiguraUrbana{
-  const g=new T.Group(),car=r.material(bus?'#e9e8db':'#aeb6c0',.36,.1),azul=r.material(bus?'#245b90':'#506579',.45,.05),
+function vehiculo(r:Recursos3D,bus:boolean,rotuloBus:string,colorBus?:string):FiguraUrbana{
+  const g=new T.Group(),car=r.material(bus?(colorBus??'#e9e8db'):'#aeb6c0',.36,.1),azul=r.material(bus?(colorBus?'#e6eff9':'#245b90'):'#506579',.45,.05),
     cristal=r.material('#263c50',.25,.1),goma=r.material('#171a20'),metal=r.material('#a4a6aa',.45,.5),negro=r.material('#202832'),luz=r.material('#fff4d3',.35),rojo=r.material('#b62e29');
   const largo=bus?9.2:4.4,ancho=bus?2.5:1.85;
   r.caja(g,0,bus?1.75:.62,0,ancho,bus?2.55:.60,largo,car);
@@ -84,12 +85,16 @@ function vehiculo(r:Recursos3D,bus:boolean,rotuloBus:string):FiguraUrbana{
     r.caja(g,0,2.32,largo/2+.062,.075,.98,.045,car);
     for(const lado of [-1,1]){
       for(let j=0;j<6;j++)r.caja(g,lado*(ancho/2+.025),2.30,-3.65+j*1.27,.05,.89,1.04,cristal);
-      r.caja(g,lado*(ancho/2+.032),1.35,0,.065,.33,largo-.20,azul);
-      const rotulo=letrero(r,g,rotuloBus,lado*(ancho/2+.075),1.35,-.3,3.15,.28,'#245b90',false);rotulo.rotation.y=lado*Math.PI/2;
+      r.caja(g,lado*(ancho/2+.032),1.35,0,.065,colorBus?.53:.33,largo-.20,colorBus?car:azul);
+      const rotulo=letrero(r,g,rotuloBus,lado*(ancho/2+.075),1.35,-.3,colorBus?7.2:3.15,colorBus?.45:.28,colorBus??'#245b90',false);rotulo.rotation.y=lado*Math.PI/2;
     }
     r.caja(g,ancho/2+.035,1.57,3.56,.07,1.88,.75,cristal);
     r.caja(g,ancho/2+.08,1.57,3.56,.06,1.88,.055,car);
-    letrero(r,g,rotuloBus,0,2.95,largo/2+.065,1.8,.27,'#1d2834',false);
+    letrero(r,g,rotuloBus,0,2.95,largo/2+.065,2.18,.27,'#1d2834',false);
+    if(colorBus){
+      r.caja(g,0,2.35,-largo/2-.035,ancho-.22,.83,.06,cristal);
+      const posterior=letrero(r,g,rotuloBus,0,1.5,-largo/2-.07,2.24,.43,colorBus,false);posterior.rotation.y=Math.PI;
+    }
   }else{
     const techo=r.caja(g,0,1.13,-.12,ancho-.27,.64,2.25,cristal);techo.rotation.x=.03;
     r.caja(g,0,1.47,-.15,ancho-.23,.11,1.88,car);
@@ -131,14 +136,18 @@ function bache(r:Recursos3D):FiguraUrbana{
   return {grupo:g,animar(){}};
 }
 
-function crearFigura(r:Recursos3D,tipo:TipoObstaculo,id:string,rotuloBus:string):FiguraUrbana{
+/** Modelo reutilizable de bus urbano para obstáculos y vehículos estacionados. */
+export function crearBusUrbano(r:Recursos3D,estilo:EstiloBus){return vehiculo(r,true,estilo.rotulo,estilo.color);}
+
+function crearFigura(r:Recursos3D,tipo:TipoObstaculo,id:string,rotuloBus:string|((id:string)=>EstiloBus)):FiguraUrbana{
   if(tipo==='peaton')return persona(r,id.split('').reduce((a,b)=>a+b.charCodeAt(0),0));
   if(tipo==='perro'||tipo==='vaca')return animal(r,tipo==='vaca');
-  if(tipo==='auto'||tipo==='bus')return vehiculo(r,tipo==='bus',rotuloBus);
+  if(tipo==='bus'&&typeof rotuloBus==='function')return crearBusUrbano(r,rotuloBus(id));
+  if(tipo==='auto'||tipo==='bus')return vehiculo(r,tipo==='bus',typeof rotuloBus==='string'?rotuloBus:'');
   return bache(r);
 }
 
-export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito:(distancia:number,lateral:number)=>PosicionEscenario3D=pose,rotuloBus="PURUHÁ"){
+export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito:(distancia:number,lateral:number)=>PosicionEscenario3D=pose,rotuloBus:string|((id:string)=>EstiloBus)="PURUHÁ"){
   const figuras=new Map<string,FiguraUrbana>();
   return (distancia:number,obstaculos:readonly Obstaculo[])=>{
     const visibles=new Set<string>();

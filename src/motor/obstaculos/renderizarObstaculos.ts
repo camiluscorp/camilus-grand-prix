@@ -1,6 +1,7 @@
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import type { TipoObstaculo } from '../../modelos/Obstaculo';
 import type { ContratoEscenario,ProyectorVehiculo } from '../../escenarios/ContratoEscenario';
+import {busQuitoPorId,type EstiloBus} from '../../escenarios/quito/busesQuito';
 import { obtenerObstaculos } from './estadoObstaculos';
 
 type Ctx=CanvasRenderingContext2D;
@@ -8,7 +9,7 @@ function rect(ctx:Ctx,color:string,x:number,y:number,w:number,h:number){ctx.fill
 function elipse(ctx:Ctx,color:string,x:number,y:number,rx:number,ry:number){
   ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
 }
-function figura(ctx:Ctx,tipo:TipoObstaculo,t:number,ropa='#6484a3'){
+function figura(ctx:Ctx,tipo:TipoObstaculo,t:number,ropa='#6484a3',estilo?:EstiloBus){
   if(tipo==='bache'){
     elipse(ctx,'#66615e',0,0,44,15);elipse(ctx,'#26272c',0,0,36,10);
     return;
@@ -33,21 +34,21 @@ function figura(ctx:Ctx,tipo:TipoObstaculo,t:number,ropa='#6484a3'){
   }
   const bus=tipo==='bus',w=bus?285:145,h=bus?111:65;
   elipse(ctx,'rgba(0,0,0,.25)',0,0,w*.5,8);
-  rect(ctx,bus?'#e7e7dc':'#a7b3bf',-w/2,-h,w,h-13);
-  rect(ctx,bus?'#245b90':'#586b80',-w/2,-36,w,15);
+  rect(ctx,bus?(estilo?.color??'#e7e7dc'):'#a7b3bf',-w/2,-h,w,h-13);
+  rect(ctx,bus?(estilo?.color??'#245b90'):'#586b80',-w/2,-36,w,15);
   for(let i=0;i<(bus?6:3);i++)rect(ctx,'#263c50',-w/2+9+i*(bus?44:43),-h+12,bus?38:32,bus?32:20);
   for(const x of [-w*.32,w*.32]){elipse(ctx,'#171b21',x,-11,bus?15:12,bus?15:12);elipse(ctx,'#a8a7a3',x,-11,6,6);}
-  if(bus){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('COOP. PURUHÁ',0,-24);}
+  if(bus){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(estilo?.rotulo??'COOP. PURUHÁ',0,-24,w*.92);}
 }
 
 /** Alternativa Canvas: las mismas posiciones y penalizaciones que en Three.js. */
 export function dibujarObstaculos2D(ctx:Ctx,estado:EstadoRenderizado,escenario:ContratoEscenario,proyectar:ProyectorVehiculo,ancho:number){
   if(!escenario.obstaculos?.length)return;
-  const visibles:{d:number,l:number,tipo:TipoObstaculo,t:number,ropa?:string}[]=[];
+  const visibles:{d:number,l:number,tipo:TipoObstaculo,t:number,ropa?:string;estilo?:EstiloBus}[]=[];
   for(const o of obtenerObstaculos(estado)){
     const d=o.posicion-estado.posicion;
     if(o.retirado||d<0||d>33000)continue;
-    visibles.push({d,l:o.lateral,tipo:o.tipo,t:o.tiempo});
+    visibles.push({d,l:o.lateral,tipo:o.tipo,t:o.tiempo,estilo:o.tipo==='bus'&&(escenario.id==='quito'||escenario.id==='picoPlaca')?busQuitoPorId(o.id):undefined});
   }
   const colores=['#c7a043','#42676c','#a84444','#4f6191','#d8d0bc'];
   for(let d=Math.ceil(estado.posicion/1800)*1800;d<estado.posicion+26000;d+=1800){
@@ -56,7 +57,7 @@ export function dibujarObstaculos2D(ctx:Ctx,estado:EstadoRenderizado,escenario:C
   for(const o of visibles.sort((a,b)=>b.d-a.d)){
     const p=proyectar(o.d,o.l);if(!p||p.escala<.018)continue;
     ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.escala*ancho/1280,p.escala*ancho/1280);
-    if(o.l>0&&(o.tipo==='auto'||o.tipo==='bus'||o.tipo==='perro'||o.tipo==='vaca'))ctx.scale(-1,1);
-    figura(ctx,o.tipo,o.t,o.ropa);ctx.restore();
+    if(o.l>0&&(o.tipo==='auto'||(o.tipo==='bus'&&!o.estilo)||o.tipo==='perro'||o.tipo==='vaca'))ctx.scale(-1,1);
+    figura(ctx,o.tipo,o.t,o.ropa,o.estilo);ctx.restore();
   }
 }

@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.11.1
+# Camilus Grand Prix — 2.11.2
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Siete circuitos en Ecuador: cinco de ficción inspirados en Riobamba, Quito, Tena, Puerto Misahuallí y Guayaquil, más dos recreaciones de trazados reales de competición. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -35,6 +35,16 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Ocho pilotos (jugador y siete rivales), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.11.2 — Quito Pico y Placa GP: Guajaló y movilidad urbana
+
+- Nuevo paso superior de Guajaló con rampa ascendente, tablero del puente, rampa descendente, señalización, pilares, murales y vía transversal en el nivel inferior.
+- Orden del sector sur: paso superior de Guajaló → Quicentro Sur → Campus Sur de la Universidad Politécnica Salesiana, frente al estadio Gonzalo Pozo Ripalda de Aucas → estación Morán Valverde del Metro a un costado del campus.
+- 19 pasarelas peatonales elevadas distribuidas a lo largo del recorrido, con escaleras a ambos lados, barandas y espectadores estáticos. Son elementos escénicos sin colisiones.
+- Buses urbanos azules para ambos circuitos de Quito. Pico y Placa incluye 12 paradas decorativas con buses rotulados: Transplaneta, Catar, Bellavista, Victoria, Águila Dorada, Guadalajara, Monserrat, Paquisha, Mariscal Sucre, 6 de Diciembre, Metrotrans y Vencedores de Pichincha. La asignación de operadoras a paradas y obstáculos es ficticia.
+- Se conserva la optimización de geometría, cámara y descarte por distancia, junto con los siete circuitos, 20 obstáculos y tres comodines en Pico y Placa. Los oficiales mantienen la reparación exclusiva en pits.
+- El Canvas 2D de respaldo incorpora representación simplificada de los nuevos pasos elevados, buses y paradas.
+- Referencias: [intercambiador de Guajaló](https://www.quitoinforma.gob.ec/2025/04/15/arte-urbano-y-recuperacion-del-espacio-publico-embellecen-el-intercambiador-de-guajalo/) y [Plan de Negocios de Metro de Quito, 2024](https://metrodequito.gob.ec/wp-content/uploads/2024/09/PGN.pdf#page=24). Los escenarios son modelos estilizados originales, no una reproducción a escala de Quito.
 
 ## Novedades 2.11.1 — Quito Pico y Placa GP: escenarios y fluidez
 
