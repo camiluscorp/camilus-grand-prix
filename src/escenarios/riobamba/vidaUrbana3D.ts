@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type {PosicionEscenario3D} from '../ContratoEscenario3D';
 import { Recursos3D,letrero,aleatorio } from '../../motor/tresD/visual';
 import type { TipoObstaculo,Obstaculo } from '../../modelos/Obstaculo';
 import { pose } from './ciudad3D';
@@ -137,7 +138,7 @@ function crearFigura(r:Recursos3D,tipo:TipoObstaculo,id:string,rotuloBus:string)
   return bache(r);
 }
 
-export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito=pose,rotuloBus="PURUHÁ"){
+export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito:(distancia:number,lateral:number)=>PosicionEscenario3D=pose,rotuloBus="PURUHÁ"){
   const figuras=new Map<string,FiguraUrbana>();
   return (distancia:number,obstaculos:readonly Obstaculo[])=>{
     const visibles=new Set<string>();
@@ -149,7 +150,7 @@ export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito=pose,
       let figura=figuras.get(o.id);
       if(!figura){figura=crearFigura(r,o.tipo,o.id,rotuloBus);figuras.set(o.id,figura);escena.add(figura.grupo);}
       const p=poseCircuito(o.posicion,o.lateral*7);
-      figura.grupo.position.set(p.x,Math.abs(o.lateral)>1.05&&o.tipo!=='auto'&&o.tipo!=='bus'?.11:0,p.z);
+      figura.grupo.position.set(p.x,(p.y??0)+(Math.abs(o.lateral)>1.05&&o.tipo!=='auto'&&o.tipo!=='bus'?.11:0),p.z);
       figura.grupo.rotation.y=o.tipo==='bache'?-p.ang-Math.PI/2:-p.ang+(o.lado>0?Math.PI:0);
       figura.animar(o.tiempo,o.iniciado&&C.tipos[o.tipo].velocidad>0);
       figura.grupo.visible=true;visibles.add(o.id);

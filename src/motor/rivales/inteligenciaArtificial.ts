@@ -84,6 +84,8 @@ export function simularRivales(
     rival.posicionLateral = avanzarHacia(rival.posicionLateral, rival.carrilObjetivo, IA.sensibilidadLateral * dt);
     rival.velocidad = avanzarHacia(rival.velocidad, objetivo,
       (objetivo < rival.velocidad ? rival.frenado : rival.aceleracion) * dt);
+    const pendiente = escenario.obtenerPendiente?.(rival.posicion) ?? 0;
+    if (rival.velocidad > 0) rival.velocidad = limitar(rival.velocidad - 22 * pendiente * dt, 0, rival.velocidadMaxima);
     rival.posicion += rival.velocidad / 3.6 * dt * 100;
 
     // Reservar inmediatamente espacio de maniobra para los demás pilotos.

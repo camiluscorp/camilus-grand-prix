@@ -5,6 +5,7 @@ import { escenarioTena } from './tena';
 import { escenarioGuayaquil } from './guayaquil';
 import { escenarioYahuarcocha } from './yahuarcocha';
 import { escenarioRiobambaUrbano } from './riobambaUrbano';
+import { escenarioPicoPlaca } from './picoPlaca';
 
 export const ESCENARIOS = {
   riobamba: escenarioRiobamba,
@@ -13,6 +14,7 @@ export const ESCENARIOS = {
   guayaquil: escenarioGuayaquil,
   yahuarcocha: escenarioYahuarcocha,
   riobambaUrbano: escenarioRiobambaUrbano,
+  picoPlaca: escenarioPicoPlaca,
 } as const satisfies Record<string, ContratoEscenario>;
 
 export type IdEscenario = keyof typeof ESCENARIOS;
