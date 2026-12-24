@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { VistaCircuito } from '../../escenarios/ContratoEscenario';
 
 /** El catálogo dibuja los puntos de la simulación, sin imágenes independientes. */
-export default function MapaCircuito({ vista, nombre }: { vista: VistaCircuito; nombre: string }) {
+export default function MapaCircuito({ vista, nombre, mostrarLeyenda = true }: { vista: VistaCircuito; nombre: string; mostrarLeyenda?: boolean }) {
   const datos = useMemo(() => {
     const ancho=380, alto=202, margen=30;
     const xs=vista.puntos.map(p=>p.x), ys=vista.puntos.map(p=>p.y);
@@ -41,12 +41,12 @@ export default function MapaCircuito({ vista, nombre }: { vista: VistaCircuito; 
         <path d="M15 -4 L23 0 L15 4Z" fill="#f8fafc" stroke="#0f172a" strokeWidth="1"/>
       </g>
     </svg>
-    <div className="leyenda-circuito">
+    {mostrarLeyenda && <div className="leyenda-circuito">
       {vista.sectores.map((s,i)=><span key={s.inicio}><i style={{background:s.color}}/> S{i+1} · {s.nombre}</span>)}
       <span><i className="damero-circuito"/> Salida/meta y sentido</span>
       {vista.tuneles&&<span><i style={{background:"#f8fafc"}}/> Túneles</span>}
       {vista.carrilPits&&<span><i style={{background:"#dff6ff"}}/> Pits</span>}
       {vista.pasoElevado&&<span><i style={{background:"#bfc3ff"}}/> Paso elevado</span>}
-    </div>
+    </div>}
   </div>;
 }

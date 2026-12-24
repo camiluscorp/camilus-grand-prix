@@ -33,6 +33,8 @@ export interface ContratoEscenario {
   obtenerCurvatura(posicion: number): number;
   /** Pendiente como proporción vertical/horizontal; solo si existe desnivel en el escenario. */
   obtenerPendiente?(posicion:number):number;
+  /** Ángulo transversal del asfalto (radianes). */
+  obtenerPeralte?(posicion:number):number;
 
   dibujar(
     contexto: CanvasRenderingContext2D,

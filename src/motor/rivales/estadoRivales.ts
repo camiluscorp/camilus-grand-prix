@@ -1,6 +1,6 @@
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import type { Rival } from '../../modelos/Rival';
-import { PILOTOS_RIVALES, IA_RIVALES } from '../../constantes/rivales';
+import { obtenerPilotosRivales, plazaParrilla, IA_RIVALES } from '../../constantes/rivales';
 import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
 import { obtenerObstaculos } from '../obstaculos/estadoObstaculos';
 import { OBSTACULOS } from '../../constantes/obstaculos';
@@ -16,12 +16,13 @@ interface PartidaRivales {
 // el hook de la fase 4 crea otro objeto y se genera una parrilla nueva.
 const partidas = new WeakMap<EstadoRenderizado, PartidaRivales>();
 
-function nuevaParrilla(posicionJugador: number): Rival[] {
-  return PILOTOS_RIVALES.map((piloto, i) => {
-    const carril = IA_RIVALES.carriles[i % IA_RIVALES.carriles.length] ?? 0;
+function nuevaParrilla(): Rival[] {
+  const meta=obtenerEscenarioActivo().posicionMeta;
+  return obtenerPilotosRivales().map((piloto, i) => {
+    const plaza=plazaParrilla(i);
     return {
-      ...piloto, posicion: posicionJugador + IA_RIVALES.distanciaSalida + i * IA_RIVALES.separacionSalida,
-      velocidad: 0, posicionLateral: carril, carrilObjetivo: carril,
+      ...piloto, posicion:meta-plaza.distanciaMeta, velocidad:0,
+      posicionLateral:plaza.lateral, carrilObjetivo:plaza.lateral,
     };
   });
 }
@@ -30,7 +31,7 @@ function obtenerPartida(estado: EstadoRenderizado): PartidaRivales {
   const idEscenario = obtenerEscenarioActivo().id;
   let partida = partidas.get(estado);
   if (!partida || partida.idEscenario !== idEscenario) {
-    partida = { idEscenario, rivales: nuevaParrilla(estado.posicion) };
+    partida = { idEscenario, rivales: nuevaParrilla() };
     partidas.set(estado, partida);
   }
   return partida;

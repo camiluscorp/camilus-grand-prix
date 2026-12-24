@@ -25,6 +25,6 @@ export function renderizarEscena(
   // Orden de dibujo: escenario, oponentes lejanos/cercanos, jugador y minimapa.
   dibujarRivales(contexto, ancho, alto, estado, rivales, escenario, proyectar);
   dibujarObstaculos2D(contexto,estado,escenario,proyectar,ancho);
-  dibujarMonoplaza(contexto, ancho, alto, estado, proyectar(0, estado.posicionLateral));
+  dibujarMonoplaza(contexto, ancho, alto, escenario.obtenerPeralte ? {...estado,inclinacion:estado.inclinacion-(escenario.obtenerPeralte(estado.posicion)??0)} : estado, proyectar(0, estado.posicionLateral));
   escenario.dibujarMinimapa(contexto, estado.posicion, ancho, alto, rivales);
 }

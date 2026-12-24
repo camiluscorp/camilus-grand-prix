@@ -100,6 +100,7 @@ export function actualizarFisica(
   estado.posicionLateral -=
     estado.curvatura *
     CONDUCCION.fuerzaCentrifuga *
+    (1 - Math.min(.52, Math.abs(obtenerEscenarioActivo().obtenerPeralte?.(estado.posicion) ?? 0)*2.1)) *
     Math.pow(proporcionVelocidad, 2) *
     delta;
 

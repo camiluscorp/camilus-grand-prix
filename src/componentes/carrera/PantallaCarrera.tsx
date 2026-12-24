@@ -1,5 +1,7 @@
 import { APLICACION } from "../../constantes/aplicacion";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+import {obtenerPodio} from "../../motor/carrera/podio";
+import PodioGanadores from "./podio/PodioGanadores";
 import { Menu, X, Volume2, Gamepad2, House } from "lucide-react";
 import { COMODINES, cantidadComodines } from "../../constantes/comodines";
 import BarraMovil from "./BarraMovil";
@@ -53,6 +55,8 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   function abrirMenu() { pausar(); dialogo.current?.showModal(); }
   const escenario = obtenerEscenarioActivo();
   const permitirComodines = cantidadComodines(escenario) > 0;
+  const podio=useMemo(()=>obtenerPodio(estado,carrera),[estado,carrera]);
+  const pilotoJugador=carrera.clasificacion.find(f=>f.jugador);
 
   const ejecutando =
     estado === "ejecutando";
@@ -162,7 +166,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
             role="progressbar"
             aria-label="Velocidad"
             aria-valuemin={0}
-            aria-valuemax={340}
+            aria-valuemax={CONDUCCION.velocidadMaxima}
             aria-valuenow={Math.round(
               estadisticas.velocidad,
             )}
@@ -224,11 +228,11 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
               </h2>
 
-              <p className="mt-2 text-xs text-slate-300 sm:text-sm">
+              <p className="mt-2 text-xs text-slate-300 sm:text-sm max-w-[360px] break-words">
 
                 {estado === "finalizado" ? carrera.descalificada ? `Límite de ${OBSTACULOS.maximoImpactos} penalizaciones alcanzado · 0 oportunidades restantes` : `Posición ${carrera.puesto}/${carrera.participantes} · ${formatearTiempo(carrera.tiempo)}` : estado === "pausado"
                   ? carrera.finalizada ? "Desaceleración pausada · Presiona continuar" : "Presiona continuar"
-                  : "Prepárate para conducir"}
+                  : pilotoJugador ? `#${pilotoJugador.id} · ${pilotoJugador.perfil.nombre} · ${pilotoJugador.nombre}` : "Prepárate para conducir"}
 
               </p>
 
@@ -361,6 +365,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       </div>
 
       <ClasificacionCarrera carrera={carrera} />
+      {podio&&<PodioGanadores podio={podio} circuito={escenario.nombre} tiempo={carrera.tiempo} puesto={carrera.puesto} participantes={carrera.participantes}/>}
 
       <dialog ref={dialogo} className="dialogo-gp" aria-labelledby="titulo-menu-carrera">
         <header><h2 id="titulo-menu-carrera">Menú de carrera</h2><button type="button" aria-label="Cerrar menú" onClick={()=>dialogo.current?.close()}><X/></button></header>
