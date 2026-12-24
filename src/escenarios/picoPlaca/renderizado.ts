@@ -1,6 +1,8 @@
 import {CONDUCCION} from '../../constantes/conduccion';
 import type {ProyectorVehiculo} from '../ContratoEscenario';
 import {dibujarPortico,dibujarTribuna} from '../riobamba/competicionVisual';
+import {PASARELAS,PARADAS_BUS} from './ubicaciones';
+import {busQuito} from '../quito/busesQuito';
 import {META,NOMBRE,HITOS,HITOS_SUR,TUNELES,altura,pendiente,obtenerSector,posicionCircuito,crearPerfilCarretera,enTunel} from './trazado';
 const cerca=1800,alcance=36000;
 const e=(d:number)=>1/(1+d/cerca),dv=(e:number)=>cerca*(1/Math.max(e,.001)-1),base=dv(CONDUCCION.profundidadMonoplaza);
@@ -40,7 +42,7 @@ export function dibujar(ctx:Ctx,pos:number,curva:number,w:number,h:number,tiempo
   for(const l of [-1,1]){banda(ctx,a,b,l*.97-.012,l*.97+.012,'#e2dfd6');if(Math.floor(d/550)%2===0)banda(ctx,a,b,l*.33-.009,l*.33+.009,'#e2dfd6');}
   if(d>=META&&d<META+140)for(let j=0;j<12;j++)banda(ctx,a,b,-1+j/6,-1+(j+1)/6,(j+Math.floor(d/70))%2?'#1a1c20':'#eeeae0');
  }
- const objs=[{d:META,kind:'meta',l:0},{d:META+1700,kind:'tribuna',l:-1},{d:HITOS.panecillo,kind:'panecillo',l:1},{d:HITOS.teleferico,kind:'tele',l:-1},{d:HITOS.metropolitano,kind:'parque',l:-1},{d:HITOS.condado,kind:'condado',l:1},{d:HITOS.ciclista,kind:'ciclista',l:1},{d:HITOS.villorita,kind:'villorita',l:1},{d:HITOS.guapulo,kind:'guapulo',l:-1},{d:HITOS.ruminahui,kind:'viaducto',l:1},{d:HITOS_SUR.aucas,kind:'aucas',l:1},{d:HITOS_SUR.ups,kind:'ups',l:-1},{d:HITOS_SUR.quicentro,kind:'mall',l:1},{d:HITOS_SUR.metro,kind:'metro',l:-1}];
+ const objs:{d:number;kind:string;l:number;indice?:number}[]=[{d:META,kind:'meta',l:0},{d:META+1700,kind:'tribuna',l:-1},{d:HITOS.panecillo,kind:'panecillo',l:1},{d:HITOS.teleferico,kind:'tele',l:-1},{d:HITOS.metropolitano,kind:'parque',l:-1},{d:HITOS.condado,kind:'condado',l:1},{d:HITOS.ciclista,kind:'ciclista',l:1},{d:HITOS.villorita,kind:'villorita',l:1},{d:HITOS.guapulo,kind:'guapulo',l:-1},{d:HITOS.ruminahui,kind:'viaducto',l:1},{d:HITOS.guajalo,kind:'guajalo',l:1},{d:HITOS_SUR.aucas,kind:'aucas',l:1},{d:HITOS_SUR.ups,kind:'ups',l:-1},{d:HITOS_SUR.quicentro,kind:'mall',l:1},{d:HITOS_SUR.metro,kind:'metro',l:-1},...PASARELAS.map(p=>({d:p.d,kind:'pasarela',l:0})),...PARADAS_BUS.map(p=>({d:p.d,kind:'bus',l:p.l,indice:p.indice}))];
  const start=Math.floor(pos/1800)*1800;
  for(let d=start;d<pos+alcance;d+=1800){if(enTunel(d,2000)||objs.some(o=>Math.abs(posicionCircuito(d)-o.d)<6500&&o.kind!=='meta'&&o.kind!=='tribuna'))continue;for(const l of [-1,1])objs.push({d:posicionCircuito(d),kind:obtenerSector(d)>=4&&obtenerSector(d)<=6?'arbol':'casa',l});}
  for(const o of objs.map(o=>({...o,dis:posicionCircuito(o.d-pos)})).filter(o=>o.dis<alcance).sort((a,b)=>b.dis-a.dis)){
@@ -64,6 +66,34 @@ export function dibujar(ctx:Ctx,pos:number,curva:number,w:number,h:number,tiempo
    ctx.strokeStyle='#dc692b';ctx.lineWidth=hh*.12;ctx.beginPath();ctx.moveTo(x+hh*.12,p.y-hh*.99);ctx.lineTo(x-hh*.04,p.y-hh*.76);ctx.lineTo(x+hh*.04,p.y-hh*.4);ctx.stroke();
    ctx.strokeStyle='#168a9d';ctx.lineWidth=hh*.16;ctx.beginPath();ctx.moveTo(x+hh*.12,p.y-hh*.99);ctx.lineTo(x-hh*.17,p.y-hh*1.20);ctx.stroke();ctx.fillStyle='#589760';ctx.beginPath();ctx.ellipse(x-hh*.21,p.y-hh*1.32,hh*.10,hh*.08,0,0,Math.PI*2);ctx.fill();label(ctx,x,p.y,hh*1.85,hh*.20,'REDONDEL DEL CICLISTA');continue;}
   if(o.kind==='guapulo'){ctx.fillStyle='#747a7e';ctx.fillRect(x-hh*.86,p.y-hh*.48,hh*1.72,hh*.48);for(let i=-2;i<=2;i++){ctx.fillStyle=i%2?'#b7babe':'#406c88';ctx.fillRect(x+i*hh*.27-hh*.1,p.y-hh*.26,hh*.19,hh*.17);}label(ctx,x,p.y-hh*.5,hh*1.9,hh*.24,'MIRADOR · PARQUEADERO');continue;}
+  if(o.kind==='pasarela'){
+   // Tablero alto y gradas a ambos lados con pasamanos y espectadores.
+   const half=p.mitad*1.90,top=p.y-hh*1.12,rail=hh*.24;
+   ctx.fillStyle='#bdc7c9';ctx.fillRect(p.x-half,top,half*2,hh*.105);
+   ctx.strokeStyle='#4c7283';ctx.lineWidth=Math.max(1,hh*.028);
+   ctx.beginPath();ctx.moveTo(p.x-half,top-rail);ctx.lineTo(p.x+half,top-rail);ctx.stroke();
+   for(let j=0;j<13;j++){const x=p.x-half+j*(half*2/12);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top-rail);ctx.stroke();}
+   for(const l of [-1,1]){
+    const x=p.x+l*half;ctx.fillStyle='#bfc4c3';ctx.fillRect(x-l*hh*.045,top,hh*.09,p.y-top);
+    for(let j=0;j<12;j++){const f=j/12,xx=x+l*hh*.60*f,yy=top+(p.y-top)*f;ctx.fillStyle='#c4c9c9';ctx.fillRect(xx-hh*.11,yy,hh*.22,hh*.095);ctx.fillStyle='#ba9a48';ctx.fillRect(xx-hh*.11,yy,hh*.22,hh*.017);}
+   }
+   for(let j=0;j<9;j++){const x=p.x-half*.82+j*half*.205;ctx.fillStyle=['#d6b144','#b75248','#347f9a','#81935e'][j%4]!;ctx.fillRect(x-hh*.035,top-rail*.8,hh*.07,rail*.8);ctx.fillStyle='#d8a987';ctx.beginPath();ctx.arc(x,top-rail*.94,hh*.037,0,Math.PI*2);ctx.fill();}
+   continue;
+  }
+  if(o.kind==='bus'){
+   const estilo=busQuito(o.indice??0),bw=hh*.88,bh=hh*.37;
+   ctx.fillStyle=estilo.color;ctx.fillRect(x-bw/2,p.y-bh,bw,bh);
+   for(let j=0;j<5;j++){ctx.fillStyle='#284b65';ctx.fillRect(x-bw*.45+j*bw*.18,p.y-bh*.91,bw*.15,bh*.41);}
+   ctx.fillStyle='#fff';ctx.font='bold '+Math.max(5,bh*.23)+'px sans-serif';ctx.textAlign='center';ctx.fillText(estilo.rotulo,x,p.y-bh*.25,bw*.91);
+   for(const l of [-1,1]){ctx.fillStyle='#20282e';ctx.beginPath();ctx.arc(x+l*bw*.30,p.y,bh*.17,0,Math.PI*2);ctx.fill();}
+   continue;
+  }
+  if(o.kind==='guajalo'){
+   // Paso elevado: carretera inferior se distingue en los costados.
+   ctx.fillStyle='#727b81';ctx.fillRect(p.x-p.mitad*2.9,p.y+hh*.18,p.mitad*5.8,hh*.15);
+   ctx.fillStyle='#c1c7c4';ctx.fillRect(p.x-p.mitad*1.08,p.y+hh*.045,p.mitad*2.16,hh*.13);
+   label(ctx,p.x,p.y-hh*1.23,p.mitad*2.1,hh*.20,'PUENTE DE GUAJALÓ');continue;
+  }
   if(o.kind==='viaducto'){ctx.fillStyle='#a9afae';ctx.fillRect(p.x-p.mitad*2,p.y+hh*.05,p.mitad*4,hh*.15);ctx.fillStyle='#515b61';ctx.fillRect(p.x+ p.mitad*1.15,p.y+hh*.23,hh*1.6,hh*.22);ctx.fillRect(p.x-p.mitad*1.15-hh*1.6,p.y+hh*.23,hh*1.6,hh*.22);label(ctx,x,p.y-hh*.26,hh*2,hh*.22,'RUMIÑAHUI · NIVEL INFERIOR');continue;}
   if(['aucas','ups','mall','metro'].includes(o.kind)){
    const ancho=hh*(o.kind==='aucas'?2.6:o.kind==='mall'?2.3:o.kind==='ups'?2:1.4),alto=hh*(o.kind==='metro'?.65:1.12),color=o.kind==='aucas'?'#e7ba2b':o.kind==='mall'?'#4385a0':o.kind==='ups'?'#e3dfd4':'#1d6896';
