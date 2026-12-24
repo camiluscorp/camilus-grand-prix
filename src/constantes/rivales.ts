@@ -1,17 +1,33 @@
-export const PILOTOS_RIVALES = [
-  { id: 7, nombre: 'Andes Racing', color: '#1765d7', colorSecundario: '#e4ecff', velocidadMaxima: 310, aceleracion: 61, frenado: 150 },
-  { id: 12, nombre: 'Cóndor GP', color: '#ffaf18', colorSecundario: '#221c14', velocidadMaxima: 298, aceleracion: 63, frenado: 155 },
-  { id: 16, nombre: 'Volcán Motorsport', color: '#188359', colorSecundario: '#e6f7ef', velocidadMaxima: 304, aceleracion: 59, frenado: 160 },
-  { id: 23, nombre: 'Sierra Speed', color: '#8b53d7', colorSecundario: '#f3eafc', velocidadMaxima: 286, aceleracion: 57, frenado: 145 },
-  { id: 29, nombre: 'Élite Racing', color: '#d5dbe2', colorSecundario: '#303e55', velocidadMaxima: 302, aceleracion: 60, frenado: 153 },
-  { id: 34, nombre: 'Pacífico GP', color: '#00b9be', colorSecundario: '#102e38', velocidadMaxima: 292, aceleracion: 58, frenado: 147 },
-  { id: 51, nombre: 'Apex Ecuador', color: '#e35d25', colorSecundario: '#25252a', velocidadMaxima: 315, aceleracion: 62, frenado: 158 },
-] as const;
+import {CARRERA} from './carrera';
+import {TOTAL_PARTICIPANTES} from './equipos';
 
 export const IA_RIVALES = {
   carriles: [-.62, 0, .62] as const,
+  carrilesSalida: [-.42, .42] as const,
   distanciaSalida: 1_300,
-  separacionSalida: 1_300,
+  separacionSalida: 550,
   sensibilidadLateral: 1.35,
-  distanciaSeguridad: 1_500,
+  distanciaSeguridad: 850,
 } as const;
+
+/** Parrilla escalonada de 20; el jugador conserva la salida desde la última plaza. */
+export function plazaParrilla(indice:number) {
+  return {
+    distanciaMeta: IA_RIVALES.distanciaSalida + indice * IA_RIVALES.separacionSalida,
+    lateral: IA_RIVALES.carrilesSalida[indice % IA_RIVALES.carrilesSalida.length]!,
+  };
+}
+export const PLAZAS_PARRILLA = Array.from({length:TOTAL_PARTICIPANTES},(_,i)=>plazaParrilla(i));
+
+export function obtenerPilotosRivales() {
+  // La escudería elegida sigue teniendo dos coches: el usuario ocupa el primero.
+  return CARRERA.parrilla.filter(p=>p.perfil.tipo==='ia').sort((a,b)=>
+    b.velocidadMaxima*b.ritmo-a.velocidadMaxima*a.ritmo || a.id-b.id);
+}
+
+/** Marca transversal posterior de cada cajón en el renderizado 2D. */
+export function lateralMarcaParrilla(distanciaAntesMeta:number):number|undefined {
+  const i=Math.round((distanciaAntesMeta-IA_RIVALES.distanciaSalida-230)/IA_RIVALES.separacionSalida);
+  const plaza=PLAZAS_PARRILLA[i];
+  return plaza && Math.abs(distanciaAntesMeta-plaza.distanciaMeta-230)<100 ? plaza.lateral : undefined;
+}

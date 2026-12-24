@@ -1,5 +1,6 @@
 import { CARRERA } from '../../constantes/carrera';
-import { IA_RIVALES, PILOTOS_RIVALES } from '../../constantes/rivales';
+import { plazaParrilla } from '../../constantes/rivales';
+import { TOTAL_PARTICIPANTES, type Piloto } from '../../constantes/equipos';
 import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import type { EstadisticasCarrera, FilaClasificacion } from '../../modelos/Carrera';
@@ -8,7 +9,10 @@ import { obtenerRivales } from '../rivales/estadoRivales';
 interface PilotoCronometrado {
   id: number;
   nombre: string;
-  color: string;
+  perfil:Piloto['perfil'];
+  equipoId:string;
+  color:string;
+  colorSecundario:string;
   posicion: number;
   jugador: boolean;
   vueltas: number;
@@ -29,13 +33,14 @@ interface Partida {
 const partidas = new WeakMap<EstadoRenderizado, Partida>();
 
 export function posicionSalidaJugador(): number {
-  const escenario = obtenerEscenarioActivo();
-  return escenario.posicionMeta - IA_RIVALES.distanciaSalida -
-    PILOTOS_RIVALES.length * IA_RIVALES.separacionSalida;
+  return obtenerEscenarioActivo().posicionMeta - plazaParrilla(TOTAL_PARTICIPANTES-1).distanciaMeta;
 }
-
-function piloto(id: number, nombre: string, color: string, posicion: number, jugador: boolean): PilotoCronometrado {
-  return { id, nombre, color, posicion, jugador,
+export function lateralSalidaJugador():number {
+  return plazaParrilla(TOTAL_PARTICIPANTES-1).lateral;
+}
+function piloto(p: Pick<Piloto,'id'|'nombre'|'equipoId'|'color'|'colorSecundario'|'perfil'>, posicion: number, jugador: boolean): PilotoCronometrado {
+  const {id,nombre,equipoId,color,colorSecundario,perfil}=p;
+  return { id,nombre,equipoId,color,colorSecundario,perfil,posicion,jugador,
     vueltas: 0, inicioVuelta: null, ultimaVuelta: null, mejorVuelta: null, tiempoFinal: null };
 }
 
@@ -46,8 +51,8 @@ function obtenerPartida(estado: EstadoRenderizado): Partida {
     partida = {
       tiempo: 0, longitud: escenario.longitud, meta: escenario.posicionMeta, finalizada: false, descalificada: false,
       pilotos: [
-        piloto(CARRERA.jugador.id, CARRERA.jugador.nombre, CARRERA.jugador.color, estado.posicion, true),
-        ...obtenerRivales(estado).map(r => piloto(r.id, r.nombre, r.color, r.posicion, false)),
+        piloto(CARRERA.jugador, estado.posicion, true),
+        ...obtenerRivales(estado).map(r => piloto(r, r.posicion, false)),
       ],
     };
     partidas.set(estado, partida);
@@ -139,7 +144,7 @@ export function obtenerEstadisticasCarrera(estado: EstadoRenderizado): Estadisti
   });
   const lider = orden[0]!;
   const clasificacion: FilaClasificacion[] = orden.map((p,i) => ({
-    id: p.id, nombre: p.nombre, color: p.color, puesto: i+1, jugador: p.jugador,
+    id: p.id, nombre: p.nombre, perfil:p.perfil, equipoId:p.equipoId, color: p.color, colorSecundario:p.colorSecundario, puesto: i+1, jugador: p.jugador,
     vueltas: p.vueltas, mejorVuelta: p.mejorVuelta, ultimaVuelta: p.ultimaVuelta,
     tiempoFinal: p.tiempoFinal,
     diferenciaMetros: Math.max(0, lider.posicion-p.posicion)/100,

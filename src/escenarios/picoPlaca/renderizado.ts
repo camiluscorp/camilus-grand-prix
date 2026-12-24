@@ -1,3 +1,4 @@
+import {lateralMarcaParrilla} from '../../constantes/rivales';
 import {CONDUCCION} from '../../constantes/conduccion';
 import type {ProyectorVehiculo} from '../ContratoEscenario';
 import {dibujarPortico,dibujarTribuna} from '../riobamba/competicionVisual';
@@ -41,6 +42,7 @@ export function dibujar(ctx:Ctx,pos:number,curva:number,w:number,h:number,tiempo
   banda(ctx,a,b,-1.72,1.72,tunel?'#777b78':'#abae92');banda(ctx,a,b,-1.08,1.08,par?'#be4c43':'#eee8dc');banda(ctx,a,b,-1,1,tunel?'#494c50':'#3b4247');
   for(const l of [-1,1]){banda(ctx,a,b,l*.97-.012,l*.97+.012,'#e2dfd6');if(Math.floor(d/550)%2===0)banda(ctx,a,b,l*.33-.009,l*.33+.009,'#e2dfd6');}
   if(d>=META&&d<META+140)for(let j=0;j<12;j++)banda(ctx,a,b,-1+j/6,-1+(j+1)/6,(j+Math.floor(d/70))%2?'#1a1c20':'#eeeae0');
+  else {const l=lateralMarcaParrilla(posicionCircuito(META-d));if(l!==undefined)banda(ctx,a,b,l-.17,l+.17,'#eeeae0');}
  }
  const objs:{d:number;kind:string;l:number;indice?:number}[]=[{d:META,kind:'meta',l:0},{d:META+1700,kind:'tribuna',l:-1},{d:HITOS.panecillo,kind:'panecillo',l:1},{d:HITOS.teleferico,kind:'tele',l:-1},{d:HITOS.metropolitano,kind:'parque',l:-1},{d:HITOS.condado,kind:'condado',l:1},{d:HITOS.ciclista,kind:'ciclista',l:1},{d:HITOS.villorita,kind:'villorita',l:1},{d:HITOS.guapulo,kind:'guapulo',l:-1},{d:HITOS.ruminahui,kind:'viaducto',l:1},{d:HITOS.guajalo,kind:'guajalo',l:1},{d:HITOS_SUR.aucas,kind:'aucas',l:1},{d:HITOS_SUR.ups,kind:'ups',l:-1},{d:HITOS_SUR.quicentro,kind:'mall',l:1},{d:HITOS_SUR.metro,kind:'metro',l:-1},...PASARELAS.map(p=>({d:p.d,kind:'pasarela',l:0})),...PARADAS_BUS.map(p=>({d:p.d,kind:'bus',l:p.l,indice:p.indice}))];
  const start=Math.floor(pos/1800)*1800;

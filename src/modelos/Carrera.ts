@@ -1,6 +1,11 @@
+import type {PerfilPiloto} from '../constantes/perfilesPilotos';
+
 export interface FilaClasificacion {
   id: number;
   nombre: string;
+  perfil:PerfilPiloto;
+  equipoId: string;
+  colorSecundario: string;
   color: string;
   puesto: number;
   jugador: boolean;

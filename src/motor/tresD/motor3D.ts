@@ -3,7 +3,7 @@ import * as T from 'three';
 import { ajustesGraficos } from '../../constantes/configuracionPartida';
 import { Recursos3D } from './visual';
 import { texturasUrbanas } from './texturas';
-import { crearMonoplaza } from './monoplaza3D';
+import { crearMonoplaza, compactarMonoplaza } from './monoplaza3D';
 import { crearEscenario3DActivo } from '../../escenarios/escenario3DActivo';
 import { obtenerRivales } from '../rivales/estadoRivales';
 import { obtenerEscenarioActivo } from '../../escenarios/escenarioActivo';
@@ -13,6 +13,7 @@ import { OBSTACULOS } from '../../constantes/obstaculos';
 import { enCarrilPits } from "../pits/pits";
 import { lateralPits } from "../../escenarios/oficiales/trazado";
 import { CARRERA } from '../../constantes/carrera';
+import {distanciaRelativa} from '../rivales/inteligenciaArtificial';
 
 export function crearMotor3D(canvas:HTMLCanvasElement){
   const tactil=esDispositivoTactil();
@@ -24,7 +25,7 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=ajustesGraficos.calidad!=='bajo';renderer.shadowMap.type=T.PCFSoftShadowMap;
   const escena=new T.Scene(),recursos=new Recursos3D(),texturas=texturasUrbanas(recursos);
-  escena.fog=obtenerEscenarioActivo().obtenerPendiente ? new T.Fog('#b7d1e4',170,950) : new T.Fog('#b7d1e4',110,600);
+  escena.fog=obtenerEscenarioActivo().obtenerPendiente||obtenerEscenarioActivo().id==='ambato' ? new T.Fog('#b7d1e4',170,950) : new T.Fog('#b7d1e4',110,600);
   escena.add(new T.HemisphereLight('#d7eaff','#a99c84',2.0));
   const sol=new T.DirectionalLight('#fff0d3',3.0);escena.add(sol,sol.target);sol.castShadow=true;
   sol.shadow.mapSize.set(ajustesGraficos.calidad==='alto'?2048:1024,ajustesGraficos.calidad==='alto'?2048:1024);sol.shadow.camera.left=-35;sol.shadow.camera.right=35;sol.shadow.camera.top=35;sol.shadow.camera.bottom=-35;
@@ -32,9 +33,10 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
   const cam=new T.PerspectiveCamera(53,canvas.width/canvas.height,.08,8500);
   const escenario=crearEscenario3DActivo(escena,recursos,texturas);
   const montanoso=obtenerEscenarioActivo().id==='picoPlaca';
-  const jugador=crearMonoplaza(recursos,CARRERA.jugador.color,'#ffffff',CARRERA.jugador.nombre,texturas.contacto);escena.add(jugador);
+  const ovalo=obtenerEscenarioActivo().id==='ambato';
+  const jugador=crearMonoplaza(recursos,CARRERA.jugador.color,CARRERA.jugador.colorSecundario,'#'+CARRERA.jugador.id,texturas.contacto);escena.add(jugador);
   const autos=new Map<number,T.Group>();
-  function colocar(g:T.Group,d:number,l:number){const p=escenario.pose(d,l*7);g.position.set(p.x,(p.y??0)+.005,p.z);g.rotation.set(p.pendiente??0,-p.ang-Math.PI/2,0,"YXZ");
+  function colocar(g:T.Group,d:number,l:number){const p=escenario.pose(d,l*7);g.position.set(p.x,(p.y??0)+.005,p.z);g.rotation.set(p.pendiente??0,-p.ang-Math.PI/2,p.peralte??0,"YXZ");
     for(const rueda of g.children)if(rueda.name==="rueda")rueda.rotation.x=-(d/40)%(Math.PI*2);
     return p;}
   const destino=new T.Vector3(),foco=new T.Vector3();
@@ -52,9 +54,20 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
       }
       escenario.actualizar(estado.posicion,luces,obtenerObstaculos(estado));
       const rivales=obtenerRivales(estado);
+      // Los 19 coches se simulan siempre; la visibilidad solo afecta al dibujo.
+      const circuito=obtenerEscenarioActivo();
+      const alcance=montanoso||ovalo?98_000:62_000;
       for(const rival of rivales){
-        let g=autos.get(rival.id);if(!g){g=crearMonoplaza(recursos,rival.color,rival.colorSecundario,String(rival.id),texturas.contacto);autos.set(rival.id,g);escena.add(g);}
-        colocar(g,rival.posicion,rival.posicionLateral);
+        const distancia=distanciaRelativa(estado.posicion,rival.posicion,circuito.longitud);
+        const q=escenario.pose(rival.posicion,rival.posicionLateral*7);
+        const cerca=(q.x-p.x)**2+(q.z-p.z)**2 < (montanoso||ovalo?500:320)**2;
+        const visible=cerca || (distancia>=-18_000&&distancia<=alcance);
+        let g=autos.get(rival.id);
+        if(!g&&visible){
+          g=compactarMonoplaza(crearMonoplaza(recursos,rival.color,rival.colorSecundario,'#'+rival.id,texturas.contacto));
+          autos.set(rival.id,g);escena.add(g);
+        }
+        if(g){g.visible=visible;if(visible)colocar(g,rival.posicion,rival.posicionLateral);}
       }
       // Cámara de persecución baja, cercana al auto: perspectiva real, sin
       // sustituir las coordenadas ni la dirección del modelo de conducción.
@@ -73,6 +86,7 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
       // La cámara acompaña la posición sin retraso longitudinal: el auto no
       // encoge al acelerar ni al bajar la frecuencia de renderizado.
       cam.position.copy(destino);cam.lookAt(foco);
+      if(ovalo)cam.rotateZ((p.peralte??0)*.18);
       sol.target.position.set(p.x+dx*10,p.y??0,p.z+dz*10);
       sol.position.copy(sol.target.position).add(new T.Vector3(-35,65,-27));sol.target.updateMatrixWorld();
       renderer.render(escena,cam);ctx.drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
@@ -80,7 +94,7 @@ export function crearMotor3D(canvas:HTMLCanvasElement){
     },
     cerrar(){
       const geometrias=new Set<T.BufferGeometry>(),materiales=new Set<T.Material>(),mapas=new Set<T.Texture>();
-      escena.traverse(o=>{if(o instanceof T.Mesh){geometrias.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materiales.add(m);const mat=m as T.MeshStandardMaterial;if(mat.map)mapas.add(mat.map);}}});
+      escena.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Sprite){if(o instanceof T.Mesh)geometrias.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materiales.add(m);const mat=m as T.MeshStandardMaterial;if(mat.map)mapas.add(mat.map);}}});
       mapas.forEach(t=>t.dispose());materiales.forEach(m=>m.dispose());geometrias.forEach(g=>g.dispose());recursos.liberar();renderer.dispose();renderer.forceContextLoss();
     }
   };

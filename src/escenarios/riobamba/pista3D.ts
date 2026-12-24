@@ -1,3 +1,4 @@
+import {PLAZAS_PARRILLA} from '../../constantes/rivales';
 import * as T from 'three';
 import {dividirMallaEstatica} from '../../motor/tresD/lotesEspaciales';
 import { Recursos3D } from '../../motor/tresD/visual';
@@ -50,7 +51,7 @@ export function crearPistaRiobamba(escena:T.Scene,r:Recursos3D,t:TexturasUrbanas
   // Marcas de parrilla y damero de meta, no intervienen en la física.
   const cuadros:Datos={v:[],uv:[]},negros:Datos={v:[],uv:[]};
   for(let fila=0;fila<2;fila++)for(let col=0;col<20;col++){const inicio=CIRCUITO_RIOBAMBA.posicionMeta+fila*70;segmento((fila+col)%2?cuadros:negros,inicio,inicio+70,-7+col*.7,-7+(col+1)*.7,.022);}
-  for(let i=0;i<8;i++){const d=CIRCUITO_RIOBAMBA.posicionMeta-1300*(i+1),l=[-.62,0,.62][i%3]!*7;segmento(cuadros,d-180,d-165,l-1.1,l+1.1,.018);segmento(cuadros,d-180,d+140,l-1.1,l-1.02,.018);segmento(cuadros,d-180,d+140,l+1.02,l+1.1,.018);}
+  for(const plaza of PLAZAS_PARRILLA){const d=CIRCUITO_RIOBAMBA.posicionMeta-plaza.distanciaMeta,l=plaza.lateral*7;segmento(cuadros,d-245,d-225,l-1.1,l+1.1,.018);segmento(cuadros,d-245,d+235,l-1.1,l-1.02,.018);segmento(cuadros,d-245,d+235,l+1.02,l+1.1,.018);}
   // Pasos de cebra y bocacalles que abren paso al tráfico urbano.
   const cebras:Datos={v:[],uv:[]},calles:Datos={v:[],uv:[]};
   for(const cruce of CRUCES_RIOBAMBA)for(let x=-6.5;x<6.5;x+=1.15)segmento(cebras,cruce.distancia-110,cruce.distancia+110,x,x+.55,.025);

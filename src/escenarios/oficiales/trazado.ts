@@ -53,12 +53,12 @@ export function crearTrazado(referencia:readonly Punto[],longitud:number,meta=12
  }
  return {longitud,meta,puntos,puntoMapa,pose,posicionCircuito,curvatura,obtenerCurvatura,distanciaPista,perfil};
 }
-export type TrazadoOficial=ReturnType<typeof crearTrazado>;
+export type TrazadoOficial=ReturnType<typeof crearTrazado> & {peralte?:(d:number)=>number};
 
 export function lateralPits(d:number,p:ConfiguracionPits){
  const x=Math.max(0,Math.min(1,(d-p.entrada)/p.transicion,(p.salida-d)/p.transicion));
  const f=x*x*(3-2*x);
- return lerp(4.25,p.lateral,f);
+ return lerp(Math.sign(p.lateral)*4.25,p.lateral,f);
 }
 export function mapaPits(t:TrazadoOficial,p:ConfiguracionPits){
  const a:PuntoVistaCircuito[]=[];
