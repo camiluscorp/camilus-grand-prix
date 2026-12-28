@@ -27,7 +27,7 @@ export default function GuiaControles({ compacta=false, oficial=false }: {compac
     </div>
     <div className="guia-consejos">
       <p><strong>Salida:</strong> espera a que se apaguen las luces rojas.</p>
-      <p><strong>Móvil:</strong> mantén un dedo en Acelerar y otro en la dirección.</p>
+      <p><strong>Móvil:</strong> mantén un dedo en Acelerar y usa otro para dirigir o {oficial?"solicitar pits":"reparar"}, sin soltar el acelerador.</p>
       {!oficial&&<p><strong>Comodines:</strong> {COMODINES.cantidad} por carrera, hasta {COMODINES.recuperacion} puntos de integridad por uso. No eliminan penalizaciones.</p>}
       {oficial&&<p><strong>Pits:</strong> única opción de reparación. Solicita la parada con P o el botón Pits para recuperar el 100 % de integridad. El ingreso, el servicio y la salida son asistidos; el cronómetro continúa.</p>}
       {!oficial&&<p className="guia-alerta"><AlertTriangle size={22}/><span><strong>Obstáculos:</strong> en circuitos urbanos ficticios, identifica el triángulo rojo invertido sobre el peligro; frena y esquiva cuando aparezca el aviso amarillo. Los impactos consumen oportunidades; al llegar a cero quedarás descalificado.</span></p>}
