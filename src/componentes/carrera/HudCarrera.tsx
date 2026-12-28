@@ -7,6 +7,7 @@ import type {SenalSalida} from '../../motor/carrera/semaforoSalida';
 import {dimensionesMinimapaHUD} from '../../motor/carrera/minimapaHUD';
 import {obtenerEscenarioActivo} from '../../escenarios/escenarioActivo';
 import EstadoMonoplaza from './EstadoMonoplaza';
+import BotonAccionTactil from '../controles/BotonAccionTactil';
 
 interface Props {
   mapaRef:RefObject<HTMLCanvasElement|null>;
@@ -41,8 +42,8 @@ export default function HudCarrera(p:Props){
             <div className="hud-fichas" aria-hidden="true">
               {Array.from({length:COMODINES.cantidad},(_,i)=><span key={i} className={i<p.comodines?'':'hud-ficha-usada'}>{i<p.comodines?<Check/>:<X/>}</span>)}
             </div>
-            <button type="button" className="hud-boton hud-boton-reparar" disabled={!p.repararDisponible} onClick={p.reparar}
-              title={`Recupera hasta ${COMODINES.recuperacion} puntos de integridad`} aria-label="Reparar monoplaza con comodín">Reparar <kbd>R</kbd></button>
+            <BotonAccionTactil className="hud-boton hud-boton-reparar" disabled={!p.repararDisponible} ejecutar={p.reparar}
+              title={`Recupera hasta ${COMODINES.recuperacion} puntos de integridad`} aria-label="Reparar monoplaza con comodín">Reparar <kbd>R</kbd></BotonAccionTactil>
           </div>
         </section>}
         {!escenario.oficial&&<section className="hud-seccion hud-penalizaciones" aria-label="Penalizaciones">
@@ -62,9 +63,9 @@ export default function HudCarrera(p:Props){
           </div>
           <small className="hud-info-pits" aria-live="off">{p.etiquetaPits||(p.pits.disponible?`Entrada a ${p.pits.distancia} m`:'Sin parada disponible')}</small>
           <div className="hud-subfila hud-acciones-escritorio">
-            <button type="button" className="hud-boton hud-boton-pits" disabled={!p.pitsDisponible} onClick={p.pedirPits} aria-label={p.pits.fase==='solicitado'?'Cancelar solicitud de pits':'Solicitar pits'}>
+            <BotonAccionTactil className="hud-boton hud-boton-pits" disabled={!p.pitsDisponible} ejecutar={p.pedirPits} aria-label={p.pits.fase==='solicitado'?'Cancelar solicitud de pits':'Solicitar pits'}>
               {p.pits.fase==='solicitado'?'Cancelar pits':'Solicitar pits'} <kbd>P</kbd>
-            </button>
+            </BotonAccionTactil>
           </div>
         </section>}
       </aside>

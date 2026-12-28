@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.17.3
+# Camilus Grand Prix — 2.17.4
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -35,6 +35,14 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Veinte pilotos (jugador y diecinueve rivales, diez escuderías de dos coches), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.17.4 — Reparación multitáctil
+
+- Reparar y solicitar/cancelar pits responden directamente al contacto de cualquier dedo mediante Pointer Events, incluso si otro dedo mantiene el acelerador o la dirección.
+- Se evita la doble ejecución por el click de compatibilidad posterior al toque. Ratón, teclado y accesibilidad mantienen la activación normal de los botones.
+- Los botones conservan sus condiciones de disponibilidad, cantidad de comodines y las reglas de pits. No se altera la física, el HUD ni la configuración de los circuitos.
+- Se amplían las instrucciones de conducción móvil indicando que no es necesario soltar el acelerador para reparar o solicitar pits.
+- Prueba opcional: `python tests/controles_multitactiles.py` con Vite y Playwright (Chromium) comprueba contactos táctiles simultáneos en pantallas horizontal y vertical, reparación con daños reales, consumo de un único comodín, solicitud/cancelación de pits y compatibilidad con ratón y teclado. La prueba emula contactos en el navegador; no sustituye las pruebas en dispositivos físicos.
 
 ## Novedades 2.17.3 — HUD de conducción integrado
 
