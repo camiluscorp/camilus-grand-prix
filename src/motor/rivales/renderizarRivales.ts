@@ -1,6 +1,7 @@
 import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import type { Rival } from '../../modelos/Rival';
 import type { ContratoEscenario, ProyectorVehiculo } from '../../escenarios/ContratoEscenario';
+import {dibujarRotuloMonoplaza} from '../rotuloMonoplaza';
 import { distanciaRelativa } from './inteligenciaArtificial';
 
 type Contexto = CanvasRenderingContext2D;
@@ -62,18 +63,10 @@ function carro(ctx: Contexto, rival: Rival, x: number, y: number, escala: number
   ctx.fillRect(-67, 34, 134, 16);
   ctx.fillStyle = color;
   ctx.fillRect(-74, 30, 148, 11);
-  ctx.fillStyle = acento;
-  ctx.fillRect(-69, 33, 138, 3);
+  if(escala>.25)dibujarRotuloMonoplaza(ctx,rival,-69,30.5,138,10);
   ctx.fillStyle = '#ff4747';
   ctx.fillRect(-6, 45, 12, 6);
 
-  if (escala > .25) {
-    ctx.fillStyle = acento;
-    ctx.font = 'bold 14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(rival.id), 0, 26);
-  }
   ctx.restore();
 }
 

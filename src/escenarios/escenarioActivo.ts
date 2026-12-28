@@ -22,7 +22,22 @@ export const ESCENARIOS = {
 
 export type IdEscenario = keyof typeof ESCENARIOS;
 
-let ID_ESCENARIO_ACTIVO: IdEscenario = 'riobamba';
+/** Valoración arcade orientativa: trazado, longitud, obstáculos y desnivel.
+ * Independiente de DIFICULTADES (que ajusta las penalizaciones de una carrera).
+ */
+export const CATALOGO_CIRCUITOS = [
+  {id:'ambato',nivel:'Fácil'},
+  {id:'riobambaUrbano',nivel:'Media'},
+  {id:'yahuarcocha',nivel:'Media'},
+  {id:'riobamba',nivel:'Media'},
+  {id:'quito',nivel:'Difícil'},
+  {id:'guayaquil',nivel:'Difícil'},
+  {id:'tena',nivel:'Difícil'},
+  {id:'picoPlaca',nivel:'Experto'},
+] as const satisfies readonly {id:IdEscenario; nivel:'Fácil'|'Media'|'Difícil'|'Experto'}[];
+
+export const CIRCUITO_INICIAL: IdEscenario = CATALOGO_CIRCUITOS[0].id;
+let ID_ESCENARIO_ACTIVO: IdEscenario = CIRCUITO_INICIAL;
 
 export function seleccionarEscenario(id: IdEscenario): void {
   ID_ESCENARIO_ACTIVO = id;

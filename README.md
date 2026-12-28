@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.16.0
+# Camilus Grand Prix — 2.17.3
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -35,6 +35,38 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Veinte pilotos (jugador y diecinueve rivales, diez escuderías de dos coches), cantidad configurable de vueltas al circuito seleccionado, clasificación, cronómetros, marchas automáticas y sistema de colisiones/daños arcade.
 - La secuencia de salida usa los cinco grupos de luces originales; la física comienza cuando se completa la espera de cinco segundos de simulación.
 - El manejo original se conserva; la fase 2.3 añade detección de obstáculos urbanos, penalizaciones e IA de evasión.
+
+## Novedades 2.17.3 — HUD de conducción integrado
+
+- La integridad del monoplaza, los comodines y las penalizaciones se muestran dentro de la vista de conducción. En escritorio, el panel aparece debajo del minimapa; en móvil, a la izquierda del escenario y con el mapa a la derecha.
+- Se mantienen los colores de integridad según daños (verde, ámbar y rojo), la barra de progreso, el número de comodines y las oportunidades de penalización configuradas.
+- Circuitos oficiales: el panel muestra las paradas y el estado de pits, sin comodines ni penalizaciones urbanas. Los botones mantienen las reglas originales, incluida la reparación exclusiva en pits.
+- Botón de reparación o pits en el panel de escritorio; en móvil, los controles táctiles se mantienen en la barra superior. Las teclas R y P no cambian.
+- El minimapa usa un canvas 2D independiente con los trazados, sectores y marcadores originales; funciona tanto en WebGL como en Canvas 2D. No se duplica el motor 3D. El semáforo se mantiene junto al mapa en escritorio y en la barra superior móvil.
+- Las advertencias móviles se muestran en la zona central inferior cuando aparecen para evitar cubrir la telemetría o el horizonte. Las estadísticas de carrera siguen debajo, sin repetir los indicadores de daños.
+- No se modifican la física, las colisiones, los obstáculos ni las reglas de competición.
+- Prueba opcional: `python tests/hud_carrera.py` con Vite y Playwright comprueba los ocho minimapas, telemetría, límites de penalización y acceso a pits en PC y móvil. `CAMILUS_TEST_WEBGL=1` prueba además el renderizado WebGL y `CAMILUS_TEST_REPARAR=1` simula un impacto y una reparación.
+
+## Novedades 2.17.2 — Identidad en el alerón
+
+- Alerón trasero personalizado con el nombre del piloto en mayúsculas y el dorsal sin «#», en un solo renglón. El dorsal tiene su propio panel; el fondo oscuro y el acento de la escudería favorecen la lectura.
+- El tamaño del nombre se adapta al espacio disponible sin cortarlo ni superponerlo al dorsal.
+- Se utiliza la identidad efectiva de los veinte pilotos, tanto en el motor 3D como en el renderizador Canvas 2D y los monoplazas del podio. Se conserva la agrupación de mallas de los rivales.
+- Sin cambios en los circuitos, obstáculos, hitboxes, físicas o reglas de competición.
+- Prueba opcional con Playwright: `python tests/identidad_aleron.py` verifica los 200 rótulos de diez configuraciones de parrilla, nombres largos, compacto 3D y dibujo Canvas 2D.
+
+## Novedades 2.17.1 — Ajuste del nombre del circuito
+
+- Se unifica la denominación **Riobamba Parque Industrial GP** con el resto de circuitos. No se modifica el trazado ni la jugabilidad.
+
+## Novedades 2.17.0 — Visibilidad de obstáculos y progresión de circuitos
+
+- Renombrado **Riobamba Urbano GP → Riobamba Parque Industrial GP**, conservando el trazado real recreado, los pits y su ID interno.
+- Catálogo ordenado por dificultad estimada: Ambato Oval GP, Riobamba Parque Industrial GP, Yahuarcocha GP, Riobamba Street GP, Quito Capital GP, Guayaquil Eight GP, Tena Amazon GP y Quito Pico y Placa GP. Ambato queda preseleccionado como pista de inicio. La etiqueta de nivel de una pista es orientativa; no modifica la física ni la dificultad configurable de penalizaciones.
+- Modelos de obstáculos urbanos ampliados exclusivamente en el renderizado 3D y Canvas 2D: peatones +45 %, perros +65 %, vacas +28 %, autos +18 %, buses +12 % y baches +55 %. El público decorativo, los buses estacionados y la fauna ornamental conservan su tamaño.
+- Nuevo indicador rojo invertido con contorno blanco y oscuro, centrado encima de cada peligro real proyectado en pantalla. Se mantiene legible a distancia, incluso con calidad gráfica baja; avisa hasta 400 m en 3D y dentro de la distancia de proyección en Canvas 2D. Puede anticipar obstáculos que aún están ocultos por el entorno. Si la perspectiva agrupa varias alertas, la más próxima conserva su posición y las lejanas se separan hacia arriba con una línea hacia el peligro. No señala rivales, decoración ni peligros ya superados o penalizados.
+- Sin cambios en hitboxes, posiciones, velocidad de los obstáculos, daños o número de oportunidades. Los circuitos de competición mantienen reparación exclusiva en pits y no tienen obstáculos urbanos.
+- Pruebas de menú ordenado, escala de los seis tipos de obstáculo, indicador lejano y desaparición tras impactos/fin de carrera; se conserva la prueba de regresión de las 80 parrillas. Con Vite en ejecución y Playwright para Python instalado, ejecutar `python tests/visibilidad_obstaculos.py` (WebGL por software y Canvas 2D; `CAMILUS_TEST_WEBGL=0` permite probar solo Canvas 2D).
 
 ## Novedades 2.16.0 — Nueva selección de carrera
 
@@ -138,7 +170,7 @@ Referencias documentales y visuales (no se redistribuyen sus imágenes):
 
 ## Novedades 2.10.1 — Reparación exclusiva en pits
 
-- En Yahuarcocha GP y Riobamba Urbano GP no se asignan comodines de reparación: ni al iniciar ni al reiniciar una carrera. La tecla R y la reparación instantánea no funcionan en estas pistas.
+- En Yahuarcocha GP y Riobamba Parque Industrial GP no se asignan comodines de reparación: ni al iniciar ni al reiniciar una carrera. La tecla R y la reparación instantánea no funcionan en estas pistas.
 - El menú de configuración, las instrucciones y las barras de escritorio y móvil muestran exclusivamente el servicio de pits en los circuitos oficiales. La parada mantiene su funcionamiento asistido y recupera el 100 % de integridad tras tres segundos de servicio.
 - En los cuatro circuitos ficticios se conservan los tres comodines de reparación, el botón Reparar y la tecla R.
 
@@ -151,16 +183,16 @@ Referencias documentales y visuales (no se redistribuyen sus imágenes):
 | Tena Amazon GP | 9,04 km | Ficticio, urbano y selvático |
 | Guayaquil Eight GP | 6,30 km | Ficticio, figura de ocho |
 | Yahuarcocha GP | 3,592 km | Autódromo de Ibarra |
-| Riobamba Urbano GP | 2,50 km | Circuito semipermanente del parque industrial |
+| Riobamba Parque Industrial GP | 2,50 km | Circuito semipermanente del parque industrial |
 
 - Los dos nuevos circuitos recrean el contorno de los mapas de referencia, con meta, sectores, guardarraíles, tribunas, bordillos y un carril de pits físicamente separado, señalizado y transitable.
-- Yahuarcocha incluye la laguna, colinas, vegetación y zona de boxes permanente. Riobamba Urbano incorpora el Mercado Mayorista, galpones, referencias a las calles del circuito y boxes temporales.
+- Yahuarcocha incluye la laguna, colinas, vegetación y zona de boxes permanente. Riobamba Parque Industrial GP incorpora el Mercado Mayorista, galpones, referencias a las calles del circuito y boxes temporales.
 - Se mantienen las colisiones y los daños por conducción, pero en los circuitos de competición no hay baches, cruces de peatones, animales ni tráfico urbano. Tampoco hay penalizaciones por esos eventos; en los cuatro circuitos ficticios se conserva su funcionamiento.
 - Máximo cuatro circuitos por fila en escritorio; dos en pantallas intermedias y uno en teléfonos estrechos.
 
 ### Paradas en pits
 
-1. En Yahuarcocha o Riobamba Urbano, durante la carrera presiona **P** o pulsa **Solicitar pits** (botón **Pits** en móvil). Es posible cancelar otra vez mientras la solicitud está pendiente.
+1. En Yahuarcocha o Riobamba Parque Industrial GP, durante la carrera presiona **P** o pulsa **Solicitar pits** (botón **Pits** en móvil). Es posible cancelar otra vez mientras la solicitud está pendiente.
 2. Al acercarte a la entrada, la asistencia toma los controles, frena y dirige el coche al carril de pits.
 3. Se aplica un límite de 80 km/h. Al llegar al box, el coche se detiene durante tres segundos y recupera el 100 % de integridad. Desde la versión 2.10.1, los circuitos oficiales solo permiten la reparación en pits.
 4. El coche sale por el carril de incorporación; al completar la maniobra se devuelve el control al jugador.

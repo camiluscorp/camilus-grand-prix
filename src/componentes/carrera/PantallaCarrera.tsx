@@ -3,11 +3,11 @@ import { useMemo, useRef } from "react";
 import {obtenerPodio} from "../../motor/carrera/podio";
 import PodioGanadores from "./podio/PodioGanadores";
 import { Menu, X, Volume2, Gamepad2, House } from "lucide-react";
-import { COMODINES, cantidadComodines } from "../../constantes/comodines";
+import { cantidadComodines } from "../../constantes/comodines";
 import BarraMovil from "./BarraMovil";
 import AvisoObstaculo from "./AvisoObstaculo";
 import GuiaControles from "../controles/GuiaControles";
-import EstadoMonoplaza from "./EstadoMonoplaza";
+import HudCarrera from "./HudCarrera";
 import {
   Activity,
   AlertTriangle,
@@ -36,7 +36,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const {
     senalMovil, comodines, usarComodin, pits, pedirPits,
     volumen, setVolumen, silencio, setSilencio,
-    canvasRef,
+    canvasRef, mapaRef,
     estado,
     estadisticas,
     carrera,
@@ -65,7 +65,8 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const activa = ejecutando || desacelerando;
   const asistido=!!pits&&["aproximacion","entrada","servicio","salida"].includes(pits.fase);
   const etiquetaPits=pits?.fase==="solicitado"?`PITS solicitados · ${pits.distancia} m`:pits?.fase==="aproximacion"?"Aproximación automática · frenando":pits?.fase==="entrada"?"PIT LANE · máximo 80 km/h":pits?.fase==="servicio"?`Servicio · ${Math.ceil(pits.segundos)} s`:pits?.fase==="salida"?"Reincorporación automática":"";
-  const botonPits=pits?.fase==="solicitado"?"Cancelar pits · P":"Solicitar pits · P";
+  const repararDisponible=permitirComodines && ejecutando && senalMovil.salida && !asistido && comodines>0 && estadisticas.danos>0;
+  const pitsDisponible=!!pits&&ejecutando&&pits.disponible;
 
   const avisoPenalizacion = ejecutando && penalizaciones.aviso > 0 && penalizaciones.ultimo !== null;
   const avisoPeligro = ejecutando && estadisticas.velocidad > 0 && !avisoPenalizacion && penalizaciones.peligro !== null;
@@ -90,11 +91,11 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       </header>
       {/* Escenario de carrera */}
       <div className="zona-juego">
-        <BarraMovil senal={senalMovil} activa={activa} estado={estado} comodines={comodines} danos={estadisticas.danos}
-          permitirComodines={permitirComodines} repararDisponible={permitirComodines && ejecutando && !asistido && comodines > 0 && estadisticas.danos > 0}
-          pits={pits?{paradas:pits.paradas,solicitado:pits.fase==="solicitado",disponible:ejecutando&&pits.disponible}:undefined} pedirPits={pedirPits}
+        <BarraMovil senal={senalMovil} activa={activa} estado={estado} comodines={comodines}
+          permitirComodines={permitirComodines} repararDisponible={repararDisponible}
+          pits={pits?{solicitado:pits.fase==="solicitado",disponible:pitsDisponible}:undefined} pedirPits={pedirPits}
           vuelta={carrera.vueltaActual} vueltas={carrera.vueltasTotales} puesto={carrera.puesto}
-          participantes={carrera.participantes} restantes={penalizaciones.restantes}
+          participantes={carrera.participantes}
           reparar={usarComodin} alternar={estado === "finalizado" ? reiniciar : activa ? pausar : iniciar}
           reiniciar={reiniciar} />
         <div className="zona-conduccion">
@@ -104,6 +105,12 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         <CanvasCarrera
           canvasRef={canvasRef}
         />
+
+        <HudCarrera mapaRef={mapaRef} senal={senalMovil} danos={estadisticas.danos}
+          comodines={comodines} permitirComodines={permitirComodines}
+          repararDisponible={repararDisponible} reparar={usarComodin}
+          penalizaciones={penalizaciones} maximoImpactos={OBSTACULOS.maximoImpactos}
+          pits={pits??null} pitsDisponible={pitsDisponible} etiquetaPits={etiquetaPits} pedirPits={pedirPits}/>
 
         {/* Indicador de rendimiento */}
 
@@ -125,7 +132,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         {estadisticas.fueraPista &&
           ejecutando && !avisoPenalizacion && !avisoPeligro && (
 
-          <div className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md bg-amber-500/90 px-3 py-2 text-xs font-bold text-slate-950 sm:top-4">
+          <div className="aviso-estado-hud absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md bg-amber-500/90 px-3 py-2 text-xs font-bold text-slate-950 sm:top-4">
 
             <AlertTriangle size={16} />
 
@@ -203,7 +210,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         </div>
 
         {desacelerando && (
-          <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:top-4 sm:px-5 sm:py-3 sm:text-sm">
+          <div role="status" aria-live="polite" className="aviso-estado-hud pointer-events-none absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:top-4 sm:px-5 sm:py-3 sm:text-sm">
             <Flag size={19} className="shrink-0 text-emerald-400" />
             <div className="whitespace-nowrap">
               <div>¡META! · Posición {carrera.puesto}/{carrera.participantes}</div>
@@ -216,7 +223,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
         {!activa && (
 
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
+          <div className="hud-dialogo-carrera absolute inset-0 flex items-center justify-center bg-slate-950/40">
 
             <div className="rounded-xl border border-white/10 bg-slate-950/90 px-5 py-3 text-center backdrop-blur-sm sm:px-8 sm:py-6">
 
@@ -264,27 +271,6 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       {/* Indicadores debajo del circuito */}
       <div className="detalle-carrera border-t border-slate-700">
       <IndicadoresCarrera carrera={carrera} />
-      <EstadoMonoplaza danos={estadisticas.danos} />
-      {permitirComodines&&<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-emerald-950/40 px-4 py-3">
-        <div><p className="text-xs font-bold uppercase tracking-wider text-emerald-300">Comodines de reparación</p><p className="text-sm text-white" aria-live="polite">{comodines} / {COMODINES.cantidad} disponibles · +{COMODINES.recuperacion} puntos de integridad</p></div>
-        <button type="button" disabled={!ejecutando || asistido || !comodines || estadisticas.danos <= 0} onClick={usarComodin} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Reparar · R</button>
-      </div>}
-      {pits&&<div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-cyan-950/40 px-4 py-3" aria-label="Pits">
-        <div><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Pits · {pits.paradas} {pits.paradas===1?"parada":"paradas"}</p><p className="text-sm text-white" aria-live="polite">{etiquetaPits|| (pits.disponible?`Próxima entrada a ${pits.distancia} m · reparación completa`:"Sin parada disponible antes de meta")}</p></div>
-        <button type="button" disabled={!ejecutando||!pits.disponible} onClick={pedirPits} className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{botonPits}</button>
-      </div>}
-      {!escenario.oficial&&<div className="flex items-center justify-between gap-2 border-b border-slate-700 bg-slate-900/60 px-3 py-2 sm:px-4" aria-label="Penalizaciones">
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <AlertTriangle size={14} className={penalizaciones.impactos ? "text-red-400" : "text-amber-300"} />
-          <span>Penalizaciones <strong className="text-white">{penalizaciones.impactos}/{OBSTACULOS.maximoImpactos}</strong></span>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-medium">
-          <div className="flex gap-1" aria-hidden="true">
-            {Array.from({length: OBSTACULOS.maximoImpactos}, (_,i)=><span key={i} className={`h-2.5 w-4 rounded-sm ${i<penalizaciones.restantes?"bg-emerald-500":"bg-red-600"}`}/>)}
-          </div>
-          <span className={penalizaciones.restantes===0?"text-red-400":"text-slate-200"}>{penalizaciones.restantes} {penalizaciones.restantes===1?"oportunidad":"oportunidades"}</span>
-        </div>
-      </div>}
 
       </div>
       {/* Estadísticas y controles de carrera */}
