@@ -40,6 +40,11 @@ export function obtenerObstaculos(estado: EstadoRenderizado): readonly Obstaculo
   return partida(estado).obstaculos;
 }
 
+/** Los indicadores visuales dejan de advertir cuando se cierran los cruces. */
+export function peligrosHabilitados(estado:EstadoRenderizado):boolean {
+  return !partida(estado).cerrada;
+}
+
 export function moverObstaculos(estado: EstadoRenderizado, delta: number): void {
   const p = partida(estado);
   if (p.cerrada) return;

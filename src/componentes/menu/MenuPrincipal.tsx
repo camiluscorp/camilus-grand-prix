@@ -4,7 +4,7 @@ import { APLICACION } from '../../constantes/aplicacion';
 import { EQUIPOS, DIFICULTADES, CONFIGURACION_INICIAL, type ConfiguracionPartida } from '../../constantes/configuracionPartida';
 import { TOTAL_PARTICIPANTES, crearParrillaPilotos, type Equipo } from '../../constantes/equipos';
 import { MAX_NOMBRE_PILOTO, nombrePilotoValido, normalizarNombrePiloto } from '../../utilidades/nombrePiloto';
-import { ESCENARIOS, type IdEscenario } from '../../escenarios/escenarioActivo';
+import { ESCENARIOS, CATALOGO_CIRCUITOS } from '../../escenarios/escenarioActivo';
 import { cantidadComodines } from '../../constantes/comodines';
 import MonoplazaGaraje from './MonoplazaGaraje';
 import MapaCircuito from './MapaCircuito';
@@ -16,7 +16,7 @@ import '../../estilos/menuSeleccion.css';
 const PASOS = ['Piloto', 'Escudería', 'Circuito', 'Carrera'] as const;
 type Paso = 0 | 1 | 2 | 3;
 type Ventana = 'pilotos' | 'sectores' | 'instrucciones';
-const CIRCUITOS = Object.keys(ESCENARIOS) as IdEscenario[];
+const CIRCUITOS = CATALOGO_CIRCUITOS;
 const nivelClase = (nivel: Equipo['nivel']) => nivel === 'Puntero' ? 'nivel-puntero' : nivel === 'Media parrilla' ? 'nivel-medio' : 'nivel-desarrollo';
 const opcion = (activa: boolean) => 'seleccion-opcion' + (activa ? ' opcion-activa' : '');
 
@@ -145,13 +145,13 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
    </>}
 
    {paso === 2 && <>
-    {encabezado('Elige tu circuito', 'Ocho destinos para competir en el Ecuador.')}
+    {encabezado('Elige tu circuito', 'Ocho destinos ordenados de menor a mayor dificultad estimada.')}
     <div className="seleccion-circuitos" aria-label="Circuitos disponibles">
-     {CIRCUITOS.map(id => {
+     {CIRCUITOS.map(({id, nivel}) => {
       const e = ESCENARIOS[id]; const elegido = c.circuito === id;
       return <button key={id} type="button" aria-pressed={elegido} onClick={() => cambiar('circuito', id)} className={'seleccion-circuito ' + (elegido ? 'seleccion-elegido' : '')}>
        <MapaCircuito vista={e.vistaCircuito} nombre={e.nombre} mostrarLeyenda={false}/>
-       <div className="seleccion-circuito-info"><div className={'seleccion-tipo ' + (e.oficial ? 'tipo-oficial' : '')}>{e.oficial ? 'COMPETICIÓN' : 'CALLEJERO'}{elegido && <Check size={15} aria-hidden="true"/>}</div>
+       <div className="seleccion-circuito-info"><div className={'seleccion-tipo ' + (e.oficial ? 'tipo-oficial' : '')}><span>{e.oficial ? 'COMPETICIÓN' : 'CALLEJERO'} <span className="seleccion-nivel-circuito">· {nivel}</span></span>{elegido && <Check size={15} aria-hidden="true"/>}</div>
         <h2>{e.nombre}</h2><p>{(e.longitud / 100000).toFixed(2)} km · {e.vistaCircuito.ubicacion}</p></div>
       </button>;
      })}

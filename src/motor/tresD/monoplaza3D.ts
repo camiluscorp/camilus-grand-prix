@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import { Recursos3D,letrero } from './visual';
+import { Recursos3D } from './visual';
+import {crearRotuloMonoplaza,type IdentidadMonoplaza} from '../rotuloMonoplaza';
 
 // Carrocería original: secciones elípticas de ancho y altura variables,
 // interpoladas en la dirección longitudinal; sin modelos de escuderías reales.
@@ -11,7 +12,8 @@ function fuselaje(secciones:number[][]) {
   for(let i=1;i<n-1;i++){idx.push(0,i+1,i);const a=(secciones.length-1)*n;idx.push(a,a+i,a+i+1);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-export function crearMonoplaza(r:Recursos3D,color:string,secundario='#f9fafb',nombre='CAMILUS',contacto:T.Texture) {
+export function crearMonoplaza(r:Recursos3D,piloto:IdentidadMonoplaza,contacto:T.Texture) {
+  const {color,colorSecundario:secundario}=piloto;
   const g=new T.Group(),b=r.caja.bind(r),car=r.material(color,.27,.18),claro=r.material(secundario,.32,.16),carbon=r.material('#161b22',.62,.15),goma=r.material('#181b21',.95),metal=r.material('#8b929c',.28,.75),negro=r.material('#080c12',.65);
   const forma=(s:number[][],mat:T.Material,x=0)=>r.malla(g,r.geometria("fuselaje:"+JSON.stringify(s),()=>fuselaje(s)),mat,x,0,0);
   // Piso, difusor, nariz, pontones y cubierta del motor.
@@ -40,8 +42,11 @@ export function crearMonoplaza(r:Recursos3D,color:string,secundario='#f9fafb',no
   }
   // Alerones de varias láminas.
   for(let i=0;i<3;i++){const ala=b(g,0,.25+i*.07,-2.21+i*.16,2.15-i*.06,.075,.25,i===1?claro:car);ala.rotation.x=-.13;}
-  b(g,0,1.10,1.84,2.16,.19,.48,car);b(g,0,.94,1.63,2.0,.08,.29,carbon);
-  const placa=letrero(r,g,nombre,0,1.10,2.088,1.78,.17,color,false);placa.castShadow=false;
+  b(g,0,1.10,1.84,2.16,.23,.48,car);b(g,0,.94,1.63,2.0,.08,.29,carbon);
+  const placa=new T.Mesh(new T.PlaneGeometry(2.04,.205),new T.MeshBasicMaterial({
+    map:r.textura(crearRotuloMonoplaza(piloto),false),toneMapped:false
+  }));
+  placa.name='identidad-aleron';placa.position.set(0,1.10,2.088);g.add(placa);
   b(g,0,.33,2.04,.20,.13,.04,r.material('#ff2c26',.35));
   const escape=r.cilindro(g,0,.64,1.76,.115,.115,.23,metal,24);escape.rotation.x=Math.PI/2;
   const orificio=r.cilindro(g,0,.64,1.89,.080,.080,.026,negro,24);orificio.rotation.x=Math.PI/2;

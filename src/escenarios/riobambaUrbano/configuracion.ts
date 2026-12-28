@@ -14,4 +14,4 @@ export const SECTORES:readonly SectorVistaCircuito[]=[
  {nombre:'Av. Circunvalación',inicio:164000,fin:228000,color:'#60a5fa'},
  {nombre:'Santa Marta / EMPROVIT',inicio:228000,fin:250000,color:'#8fd9ce'},
 ];
-export const NOMBRE='Riobamba Urbano GP';
+export const NOMBRE='Riobamba Parque Industrial GP';

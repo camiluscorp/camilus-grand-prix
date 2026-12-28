@@ -12,7 +12,7 @@ export function crearEscenarioOficial(id:string,nombre:string,ubicacion:string,u
   const X=(x:number)=>ox+(x-minX)*k,Y=(y:number)=>oy+(y-minY)*k;
   const posicion=tr.posicionCircuito(pos),i=sectores.findIndex(s=>posicion>=s.inicio&&posicion<s.fin),s=sectores[Math.max(0,i)]!;
   ctx.save();ctx.translate(ancho-(W+16)*escala,16*escala);ctx.scale(escala,escala);ctx.fillStyle='rgba(12,19,24,.88)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#647682';ctx.strokeRect(.5,.5,W-1,H-1);
-  ctx.font='bold 12px sans-serif';ctx.fillStyle='#f6f8f9';ctx.fillText(nombre.toUpperCase(),10,19);ctx.font='10px sans-serif';ctx.fillStyle=s.color;ctx.fillText('S'+(i+1)+' · '+s.nombre,10,34);
+  ctx.font='bold 12px sans-serif';ctx.fillStyle='#f6f8f9';ctx.fillText(nombre.toUpperCase(),10,19,W-20);ctx.font='10px sans-serif';ctx.fillStyle=s.color;ctx.fillText('S'+(i+1)+' · '+s.nombre,10,34);
   if(!mapaEstatico){
    mapaEstatico=document.createElement('canvas');mapaEstatico.width=W;mapaEstatico.height=H;const mapa=mapaEstatico.getContext('2d')!;
   mapa.lineWidth=3.3;mapa.lineCap='round';

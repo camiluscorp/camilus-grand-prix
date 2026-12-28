@@ -247,3 +247,8 @@
 @media (prefers-reduced-motion:reduce) {
  .seleccion-gp button {transition:none;}
 }
+
+/* Dificultad estimada del trazado, no del ajuste de penalizaciones. */
+.seleccion-nivel-circuito {color:var(--sel-muted);font-size:10px;letter-spacing:0;text-transform:none;}
+.seleccion-tipo > svg {flex-shrink:0;}
+@media (max-width:680px) {.seleccion-nivel-circuito {font-size:9px;}}

@@ -62,8 +62,7 @@ export function renderizarGanadores(pilotos:readonly FilaClasificacion[],destino
   const {c,g}=lienzo(128,128),grad=g.createRadialGradient(64,64,1,64,64,64);grad.addColorStop(0,'#000000aa');grad.addColorStop(.50,'#00000066');grad.addColorStop(1,'#00000000');g.fillStyle=grad;g.fillRect(0,0,128,128);const contacto=r.textura(c,false);
   pilotos.forEach((f,i)=>{
    const contenedor=new T.Group();
-   const secundario=f.colorSecundario;
-   const auto=crearMonoplaza(r,f.color,secundario,'#'+String(f.id),contacto);auto.position.set(-.84,0,0);auto.rotation.y=-.14;contenedor.add(auto);
+   const auto=crearMonoplaza(r,f,contacto);auto.position.set(-.84,0,0);auto.rotation.y=-.14;contenedor.add(auto);
    const piloto=crearPiloto(r,f);piloto.position.set(1.0,0,-.28);piloto.rotation.y=-.20;contenedor.add(piloto);
    escena.add(contenedor);
    renderer!.render(escena,cam);

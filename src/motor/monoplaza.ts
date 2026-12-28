@@ -1,3 +1,4 @@
+import {dibujarRotuloMonoplaza} from './rotuloMonoplaza';
 import {CARRERA} from '../constantes/carrera';
 import { CONDUCCION } from "../constantes/conduccion";
 
@@ -241,19 +242,8 @@ export function dibujarMonoplaza(
   contexto.fillRect(-74, 2, 7, 27);
   contexto.fillRect(67, 2, 7, 27);
 
-  // Inscripción del equipo.
-
-  contexto.fillStyle = "#FFFFFF";
-
-  contexto.font = "bold 9px Arial";
-
-  contexto.textAlign = "center";
-
-  contexto.fillText(
-    "#"+CARRERA.jugador.id,
-    0,
-    16,
-  );
+  // Nombre del piloto y dorsal, separados dentro del alerón.
+  dibujarRotuloMonoplaza(contexto,CARRERA.jugador,-66,7.5,132,11.5);
 
   // Difusor trasero.
 

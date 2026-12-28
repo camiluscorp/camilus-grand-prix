@@ -2,7 +2,8 @@ import type { EstadoRenderizado } from '../../modelos/MotorGrafico';
 import type { TipoObstaculo } from '../../modelos/Obstaculo';
 import type { ContratoEscenario,ProyectorVehiculo } from '../../escenarios/ContratoEscenario';
 import {busQuitoPorId,type EstiloBus} from '../../escenarios/quito/busesQuito';
-import { obtenerObstaculos } from './estadoObstaculos';
+import { obtenerObstaculos, peligrosHabilitados } from './estadoObstaculos';
+import { dibujarIndicadoresObstaculos, esObstaculoSenalizable, VISUAL_OBSTACULOS, type PuntoIndicadorObstaculo } from './visibilidadObstaculos';
 
 type Ctx=CanvasRenderingContext2D;
 function rect(ctx:Ctx,color:string,x:number,y:number,w:number,h:number){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
@@ -11,7 +12,7 @@ function elipse(ctx:Ctx,color:string,x:number,y:number,rx:number,ry:number){
 }
 function figura(ctx:Ctx,tipo:TipoObstaculo,t:number,ropa='#6484a3',estilo?:EstiloBus){
   if(tipo==='bache'){
-    elipse(ctx,'#66615e',0,0,44,15);elipse(ctx,'#26272c',0,0,36,10);
+    elipse(ctx,'#988779',0,0,44,15);elipse(ctx,'#181a1e',0,0,36,10);
     return;
   }
   if(tipo==='peaton'){
@@ -44,20 +45,27 @@ function figura(ctx:Ctx,tipo:TipoObstaculo,t:number,ropa='#6484a3',estilo?:Estil
 /** Alternativa Canvas: las mismas posiciones y penalizaciones que en Three.js. */
 export function dibujarObstaculos2D(ctx:Ctx,estado:EstadoRenderizado,escenario:ContratoEscenario,proyectar:ProyectorVehiculo,ancho:number){
   if(!escenario.obstaculos?.length)return;
-  const visibles:{d:number,l:number,tipo:TipoObstaculo,t:number,ropa?:string;estilo?:EstiloBus}[]=[];
+  const visibles:{d:number,l:number,tipo:TipoObstaculo,t:number,ropa?:string;estilo?:EstiloBus;obstaculo?:boolean;senalizar?:boolean}[]=[];
+  const avisar=peligrosHabilitados(estado);
   for(const o of obtenerObstaculos(estado)){
     const d=o.posicion-estado.posicion;
-    if(o.retirado||d<0||d>33000)continue;
-    visibles.push({d,l:o.lateral,tipo:o.tipo,t:o.tiempo,estilo:o.tipo==='bus'&&(escenario.id==='quito'||escenario.id==='picoPlaca')?busQuitoPorId(o.id):undefined});
+    if(o.retirado||d<0||d>VISUAL_OBSTACULOS.alcance)continue;
+    visibles.push({d,l:o.lateral,tipo:o.tipo,t:o.tiempo,obstaculo:true,senalizar:avisar&&esObstaculoSenalizable(o,estado.posicion),estilo:o.tipo==='bus'&&(escenario.id==='quito'||escenario.id==='picoPlaca')?busQuitoPorId(o.id):undefined});
   }
   const colores=['#c7a043','#42676c','#a84444','#4f6191','#d8d0bc'];
   for(let d=Math.ceil(estado.posicion/1800)*1800;d<estado.posicion+26000;d+=1800){
     for(const lado of [-1,1])for(let j=0;j<3;j++)visibles.push({d:d+j*130-estado.posicion,l:lado*(1.2+j*.035),tipo:'peaton',t:0,ropa:colores[(Math.floor(d/1800)+j)%colores.length]});
   }
+  const indicadores:PuntoIndicadorObstaculo[]=[];
   for(const o of visibles.sort((a,b)=>b.d-a.d)){
-    const p=proyectar(o.d,o.l);if(!p||p.escala<.018)continue;
-    ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.escala*ancho/1280,p.escala*ancho/1280);
+    const p=proyectar(o.d,o.l);if(!p)continue;
+    const escala=p.escala*ancho/1280*(o.obstaculo?VISUAL_OBSTACULOS.escala[o.tipo]:1);
+    if(o.senalizar)indicadores.push({x:p.x,y:p.y-VISUAL_OBSTACULOS.altura2D[o.tipo]*escala,distancia:o.d});
+    if(p.escala<.018)continue;
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(escala,escala);
     if(o.l>0&&(o.tipo==='auto'||(o.tipo==='bus'&&!o.estilo)||o.tipo==='perro'||o.tipo==='vaca'))ctx.scale(-1,1);
     figura(ctx,o.tipo,o.t,o.ropa,o.estilo);ctx.restore();
   }
+  // Segunda pasada para que una figura más cercana no oculte la alerta de otra.
+  dibujarIndicadoresObstaculos(ctx,indicadores,ancho,ctx.canvas.height);
 }

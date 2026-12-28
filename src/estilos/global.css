@@ -423,3 +423,113 @@ canvas {
  .podio-piloto {font-size:11px;}
  .podio-equipo {font-size:9px;}
 }
+
+/* 2.17.3 · Telemetría integrada en la vista de conducción. El minimapa es
+   un canvas 2D independiente: sigue utilizando los trazados originales. */
+.vista-pista {
+  container-type:inline-size;
+  --margen-hud:1.25cqw;
+  --ancho-hud:clamp(180px,18.3cqw,214px);
+}
+.hud-carrera {
+  position:absolute;z-index:5;top:var(--margen-hud);right:var(--margen-hud);
+  width:var(--ancho-hud);display:flex;flex-direction:column;gap:5px;
+  pointer-events:none;font-variant-numeric:tabular-nums;
+}
+.hud-minimapa {width:100%;height:auto;display:block;flex:none;border-radius:6px;background:#0c1318;box-shadow:0 2px 8px #0005;}
+.hud-panel {
+  width:100%;min-width:0;padding:9px 10px;background:#09121ef0;color:#e2e8f0;
+  border:1px solid #9bafc359;border-radius:7px;box-shadow:0 3px 10px #0005;
+  display:flex;flex-direction:column;gap:8px;line-height:1.2;
+}
+.hud-fila,.hud-subfila {display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;}
+.hud-etiqueta {display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;min-width:0;white-space:nowrap;}
+.hud-etiqueta svg {width:13px;height:13px;flex:none;}
+.hud-panel small {font-size:10px;color:#b8c4d2;}
+.hud-integridad {--color-integridad:#46d995;}
+.hud-integridad.hud-moderado {--color-integridad:#ffcb5f;}
+.hud-integridad.hud-grave {--color-integridad:#ff616a;}
+.hud-porcentaje {font-size:17px;line-height:1;font-weight:850;color:var(--color-integridad);}
+.hud-barra-integridad {height:6px;overflow:hidden;border-radius:4px;margin-top:6px;background:#344252;}
+.hud-barra-integridad>div {height:100%;border-radius:4px;background:var(--color-integridad);}
+.hud-panel .hud-estado-integridad {color:var(--color-integridad);display:block;margin-top:4px;}
+.hud-seccion {border-top:1px solid #78899e38;padding-top:7px;min-width:0;}
+.hud-panel strong:not(.hud-porcentaje) {font-size:13px;white-space:nowrap;font-weight:800;}
+.hud-disponibles {color:#46d995;}
+.hud-impactos,.hud-panel .hud-impactos {color:#ff727c;}
+.hud-sin-impactos {color:#e2e8f0;}
+.hud-penalizaciones .hud-etiqueta svg {color:#ffcb5f;}
+.hud-subfila {margin-top:6px;}
+.hud-fichas {display:flex;gap:4px;}
+.hud-fichas>span {width:17px;height:15px;display:grid;place-items:center;border-radius:3px;color:#83efb6;background:#143d31;border:1px solid #328262;}
+.hud-fichas>span.hud-ficha-usada {color:#8c98a8;background:#182334;border-color:#425064;}
+.hud-fichas svg {width:10px;height:10px;}
+.hud-boton {pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:4px;padding:6px 7px;min-height:30px;font-size:11px;font-weight:700;white-space:nowrap;color:white;border:1px solid #55b68b66;background:#166a42;}
+.hud-boton:hover:enabled {filter:brightness(1.2);}
+.hud-boton:disabled {opacity:.45;}
+.hud-boton:focus-visible {outline:2px solid white;outline-offset:2px;}
+.hud-boton kbd {border:1px solid #d2fae777;padding:1px 4px;border-radius:3px;font-size:10px;font-family:inherit;}
+.hud-segmentos {display:grid;width:62px;max-width:36%;gap:2px;min-width:0;flex:0 1 62px;}
+.hud-segmentos i {display:block;min-width:0;height:7px;background:#36d492;border-radius:2px;}
+.hud-segmentos .hud-segmento-perdido {background:#f05861;}
+.hud-oportunidades small {white-space:nowrap;color:#dce5ee;}
+.hud-pits .hud-etiqueta {color:#7dd3fc;}
+.hud-info-pits {display:block;margin-top:5px;overflow-wrap:anywhere;}
+.hud-boton-pits {background:#155e75;border-color:#69c8e77a;}
+.hud-semaforo {
+  position:absolute;z-index:5;top:var(--margen-hud);right:calc(var(--margen-hud) + var(--ancho-hud) + 8px);
+  width:clamp(126px,15cqw,190px);pointer-events:none;display:grid;gap:5px;text-align:center;
+  border:1px solid #627682;background:#0c1318ed;border-radius:7px;padding:7px;
+  font-size:10px;line-height:1.2;color:#e2e8f0;
+}
+.hud-luces {display:flex;gap:4px;justify-content:center;align-items:center;}
+.hud-luces>span {flex:1;max-width:28px;display:grid;place-items:center;gap:3px;background:#090e15;border-radius:4px;padding:4px;}
+.hud-luces i {display:block;width:11px;height:11px;border-radius:50%;background:#54282a;border:1px solid #a64a4e;}
+.hud-luces .encendida i {background:#ff414d;box-shadow:0 0 5px #ff414d;}
+.hud-semaforo small {font-weight:700;}
+.hud-dialogo-carrera {z-index:20;}
+.aviso-estado-hud,.vista-pista .aviso-pits {z-index:10;}
+/* En vistas pequeñas se deja despejado el horizonte: estado a la izquierda,
+   mapa a la derecha, semáforo de salida visible en la franja táctil. */
+@media (max-width:900px),(any-pointer:coarse) {
+  .vista-pista .fps-carrera {display:none;}
+  .hud-carrera {top:5px;left:5px;right:5px;width:auto;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;gap:5px;}
+  .hud-minimapa {width:clamp(90px,29cqw,128px);}
+  .hud-panel {width:clamp(124px,39cqw,152px);padding:5px 6px;gap:4px;border-radius:5px;}
+  .hud-etiqueta {font-size:10px;gap:3px;}
+  .hud-etiqueta svg {width:11px;height:11px;}
+  .hud-porcentaje {font-size:14px;}
+  .hud-barra-integridad {height:4px;margin-top:4px;}
+  .hud-panel .hud-estado-integridad {display:none;}
+  .hud-seccion {padding-top:4px;}
+  .hud-panel strong:not(.hud-porcentaje) {font-size:11px;}
+  .hud-subfila {margin-top:3px;gap:3px;}
+  .hud-segmentos {width:39px;max-width:30%;gap:1px;flex:0 1 39px;}
+  .hud-segmentos i {height:5px;border-radius:1px;}
+  .hud-panel small {font-size:9px;}
+  .hud-semaforo {top:5px;left:50%;right:auto;transform:translateX(-50%);}
+  .vista-pista .aviso-carrera,.vista-pista .aviso-estado-hud,.vista-pista .aviso-pits {
+    top:auto;bottom:6px;left:50%;transform:translateX(-50%);max-width:55%;width:max-content;
+  }
+  .vista-pista .aviso-carrera {gap:5px;padding:5px 7px;border-radius:6px;}
+  .vista-pista .aviso-icono {width:18px;height:18px;}
+  .vista-pista .aviso-titulo {font-size:clamp(10px,2.8cqw,16px);}
+  .vista-pista .aviso-nombre {font-size:clamp(10px,2.7cqw,14px);}
+  .vista-pista .aviso-restantes {font-size:clamp(9px,2.3cqw,12px);}
+  .vista-pista .aviso-estado-hud {white-space:normal;}
+}
+@media (any-pointer:coarse),(max-width:640px) {
+  .hud-acciones-escritorio,.hud-semaforo {display:none;}
+  .vista-pista .aviso-estado-hud,.vista-pista .aviso-pits {padding:5px 7px;font-size:10px;white-space:normal;text-align:center;}
+  .vista-pista .aviso-estado-hud svg {width:14px;height:14px;flex:none;}
+  .vista-pista .aviso-estado-hud .whitespace-nowrap {white-space:normal;}
+  .hud-carrera .hud-info-pits {font-size:9px;line-height:1.1;margin-top:3px;}
+  .vista-pista .aviso-carrera {max-width:min(55%,calc(100% - 132px));}
+}
+@media (max-width:360px) {
+  .hud-panel {width:122px;padding:4px 5px;}
+  .hud-etiqueta {font-size:9px;}
+  .hud-etiqueta svg {width:10px;height:10px;}
+  .hud-panel strong:not(.hud-porcentaje) {font-size:10px;}
+  .hud-panel .hud-oportunidades small {font-size:8px;}
+}

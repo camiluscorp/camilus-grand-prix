@@ -4,6 +4,7 @@ import { Recursos3D,letrero,aleatorio } from '../../motor/tresD/visual';
 import type { TipoObstaculo,Obstaculo } from '../../modelos/Obstaculo';
 import { pose } from './ciudad3D';
 import type {EstiloBus} from '../quito/busesQuito';
+import { VISUAL_OBSTACULOS } from '../../motor/obstaculos/visibilidadObstaculos';
 import { OBSTACULOS as C } from '../../constantes/obstaculos';
 
 const ropa=['#e1b33d','#ad3141','#355d95','#51795b','#ded7ca','#7a4a87','#c66930','#263744'];
@@ -128,8 +129,8 @@ function bache(r:Recursos3D):FiguraUrbana{
   const puntos:T.Vector2[]=[];
   for(let i=0;i<14;i++){const a=i*Math.PI*2/14,rad=.77+rand()*.30;puntos.push(new T.Vector2(Math.cos(a)*rad,Math.sin(a)*rad));}
   const forma=new T.Shape(puntos);forma.closePath();
-  const borde=new T.Mesh(new T.ShapeGeometry(forma),r.material('#57504b',1));borde.rotation.x=-Math.PI/2;borde.scale.set(1.07,1.15,1);borde.position.y=.021;g.add(borde);
-  const interior=new T.Mesh(new T.ShapeGeometry(forma),r.material('#23252a',1));interior.rotation.x=-Math.PI/2;interior.scale.set(.85,.90,1);interior.position.y=.028;g.add(interior);
+  const borde=new T.Mesh(new T.ShapeGeometry(forma),r.material('#988779',1));borde.rotation.x=-Math.PI/2;borde.scale.set(1.07,1.15,1);borde.position.y=.021;g.add(borde);
+  const interior=new T.Mesh(new T.ShapeGeometry(forma),r.material('#181a1e',1));interior.rotation.x=-Math.PI/2;interior.scale.set(.85,.90,1);interior.position.y=.028;g.add(interior);
   for(let i=0;i<12;i++){const a=rand()*Math.PI*2,rr=.75+rand()*.25;
     r.esfera(g,Math.cos(a)*rr,.04,Math.sin(a)*rr,.10,.035,.075,r.material(i%2?'#6f6c67':'#37383b'));}
   for (let i=0;i<5;i++){const a=rand()*Math.PI*2;r.barra(g,vector(Math.cos(a)*.67,.025,Math.sin(a)*.67),vector(Math.cos(a)*1.35,.025,Math.sin(a)*1.35),.012,r.material('#24272a'));}
@@ -153,11 +154,11 @@ export function crearVidaUrbana3D(escena:T.Scene,r:Recursos3D,poseCircuito:(dist
     const visibles=new Set<string>();
     for(const o of obstaculos){
       const relativa=o.posicion-distancia;
-      if(relativa < -1800 || relativa > 32000 || o.retirado)continue;
+      if(relativa < -1800 || relativa > VISUAL_OBSTACULOS.alcance || o.retirado)continue;
       // Modelos en espera, visibles desde la vereda; los vehículos emergen por las bocacalles.
       if(!o.iniciado&&(o.tipo==='auto'||o.tipo==='bus')&&relativa>22000)continue;
       let figura=figuras.get(o.id);
-      if(!figura){figura=crearFigura(r,o.tipo,o.id,rotuloBus);figuras.set(o.id,figura);escena.add(figura.grupo);}
+      if(!figura){figura=crearFigura(r,o.tipo,o.id,rotuloBus);figura.grupo.scale.multiplyScalar(VISUAL_OBSTACULOS.escala[o.tipo]);figuras.set(o.id,figura);escena.add(figura.grupo);}
       const p=poseCircuito(o.posicion,o.lateral*7);
       figura.grupo.position.set(p.x,(p.y??0)+(Math.abs(o.lateral)>1.05&&o.tipo!=='auto'&&o.tipo!=='bus'?.11:0),p.z);
       figura.grupo.rotation.y=o.tipo==='bache'?-p.ang-Math.PI/2:-p.ang+(o.lado>0?Math.PI:0);

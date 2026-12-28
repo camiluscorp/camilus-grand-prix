@@ -15,8 +15,10 @@ import { MOTOR } from "../constantes/motor";
 import { CARRERA } from "../constantes/carrera";
 import { iniciarDesaceleracion, actualizarDesaceleracion } from "../motor/carrera/desaceleracion";
 import type { Desaceleracion } from "../motor/carrera/desaceleracion";
-import { obtenerSenalSalida, dibujarSemaforoSalida } from "../motor/carrera/semaforoSalida";
+import { obtenerSenalSalida } from "../motor/carrera/semaforoSalida";
 
+import {dibujarMinimapaHUD,dimensionesMinimapaHUD} from "../motor/carrera/minimapaHUD";
+import {obtenerRivales} from "../motor/rivales/estadoRivales";
 import { actualizarFisica } from "../motor/actualizacion";
 import { obtenerEstadisticasCarrera, posicionSalidaJugador, lateralSalidaJugador } from "../motor/carrera/competicion";
 import { obtenerEscenarioActivo } from "../escenarios/escenarioActivo";
@@ -88,6 +90,8 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
   const [segundosRestantes, setSegundosRestantes] = useState(CARRERA.segundosDesaceleracion as number);
   const canvasRef =
     useRef<HTMLCanvasElement>(null);
+
+  const mapaRef = useRef<HTMLCanvasElement>(null);
 
   const animacionRef =
     useRef<number | null>(null);
@@ -374,6 +378,11 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
       return;
     }
 
+    const mapa = mapaRef.current;
+    const escenario = obtenerEscenarioActivo();
+    if(mapa){ const d=dimensionesMinimapaHUD(escenario); mapa.width=d.ancho; mapa.height=d.alto; }
+    const contextoMapa = mapa?.getContext("2d");
+
     canvas.width = MOTOR.ancho;
     canvas.height = MOTOR.alto;
 
@@ -478,7 +487,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
       if (necesitaVista) {
       ultimaVista=tiempo;
       if (motor3D) {
-        try {motor3D.dibujar(contexto, renderizado, senal.luces);}
+        try {motor3D.dibujar(contexto, renderizado, senal.luces,!contextoMapa);}
         catch(error) {
           console.warn("WebGL interrumpido; usando Canvas 2D",error);
           try {motor3D.cerrar();} catch { /* El contexto ya no está disponible. */ }
@@ -492,9 +501,10 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
         renderizado,
         ambienteRef.current,
         senal.luces,
+        !contextoMapa,
       );
 
-      dibujarSemaforoSalida(contexto, canvas.width, canvas.height, senal);
+      if(contextoMapa)dibujarMinimapaHUD(contextoMapa,escenario,renderizado.posicion,obtenerRivales(renderizado));
       fotogramas++;
       }
 
@@ -563,7 +573,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
   return {
     senalMovil, comodines, usarComodin, pits, pedirPits,
     volumen, setVolumen, silencio, setSilencio,
-    canvasRef,
+    canvasRef, mapaRef,
     estado,
     estadisticas,
     carrera,
