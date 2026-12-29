@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.18.2
+# Camilus Grand Prix — 2.18.3
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -25,6 +25,12 @@ npm run preview
 ```
 
 Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. Si no se puede inicializar WebGL, se conserva el renderizador Canvas 2D de respaldo (que no muestra el nuevo arte 3D).
+
+## Novedades 2.18.3 — Visibilidad de la conducción móvil
+
+- El mensaje de meta utiliza una capa flexible centrada sin transformaciones, para evitar desplazamientos por diferencias de CSS entre navegadores.
+- Las alertas de reparación, pits y restauración del monoplaza se colocan en una franja fija y compacta debajo de la imagen de la pista (también en horizontal). El aviso no tapa el circuito y su aparición no mueve los controles.
+- En escritorio se conserva la presentación sobre la vista de conducción. No cambian los umbrales de integridad, el easter egg ni la lógica del campeonato.
 
 ## Novedades 2.18.2 — Alertas de integridad y continuidad del torneo
 
