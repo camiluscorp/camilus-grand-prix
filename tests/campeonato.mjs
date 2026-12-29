@@ -6,6 +6,7 @@ try {
  const load=p=>server.ssrLoadModule('/src/'+p+'.ts');
  const {sortearCalendario,crearCampeonato,registrarGP,registrarAbandonoGP,clasificarCampeonato,puntosGP,compararPuntos,PUNTOS_GP,TOTAL_GP}=await load('utilidades/campeonato/temporada');
  const {CONFIGURACION_INICIAL,aplicarConfiguracion}=await load('constantes/configuracionPartida');
+ const {obtenerPodioCampeonato,METALES}=await load('utilidades/campeonato/podio');
  const {ESCENARIOS,obtenerEscenarioActivo}=await load('escenarios/escenarioActivo');
  const {CARRERA}=await load('constantes/carrera');
  const {obtenerRivales}=await load('motor/rivales/estadoRivales');
@@ -136,6 +137,36 @@ try {
  assert.equal(clasificarCampeonato(abandonos).pilotos.find(f=>f.piloto.id===3).puntos,25);
  assert.deepEqual(abandonos.calendario,calendario);
  console.log('OK: cancelación pre-salida, DNF, puntos rivales, resultado al salir después de meta y continuidad del calendario.');
+ // La premiación se basa en el campeonato acumulado, no en el último GP.
+ for(const puesto of [1,2,3,4]){
+  let c=crearCampeonato(base,calendario);
+  const rivales=[4,2,7,...Array.from({length:20},(_,i)=>i+1).filter(id=>![3,4,2,7].includes(id))];
+  const orden=[...rivales.slice(0,puesto-1),3,...rivales.slice(puesto-1)];
+  for(let i=0;i<4;i++){
+   c=registrarGP(c,i,calendario[i],simular(calendario[i],orden));
+   if(i<3)assert.equal(obtenerPodioCampeonato(c),null);
+  }
+  const p=obtenerPodioCampeonato(c);
+  if(puesto===4)assert.equal(p,null);
+  else{
+   assert.equal(p.jugador.puesto,puesto);
+   assert.equal(p.jugador.puntos,PUNTOS_GP[puesto-1]*4);
+   assert.deepEqual(p.escalones.map(e=>e.puesto),[2,1,3]);
+   assert.ok(p.escalones.find(e=>e.puesto===puesto).pilotos.some(f=>f.piloto.id===3));
+   assert.equal(METALES[puesto].nombre,['Oro','Plata','Bronce'][puesto-1]);
+  }
+ }
+ let empate=crearCampeonato(base,calendario),sinCarreras=crearCampeonato(base,calendario);
+ for(let i=0;i<4;i++){
+  empate=registrarGP(empate,i,calendario[i],simular(calendario[i],completar(i%2?[4,3,2]:[3,4,2])));
+  sinCarreras=registrarAbandonoGP(sinCarreras,i,calendario[i],pre(calendario[i]));
+ }
+ const compartido=obtenerPodioCampeonato(empate);
+ assert.equal(compartido.jugador.puesto,1);
+ assert.equal(compartido.escalones.find(e=>e.puesto===1).pilotos.length,2);
+ assert.equal(compartido.escalones.find(e=>e.puesto===2).pilotos.length,0);
+ assert.equal(obtenerPodioCampeonato(sinCarreras),null);
+ console.log('OK: oro, plata, bronce, fuera del podio, antes del último GP, empate exacto y todas las fechas canceladas.');
  // Empates: victorias primero, después segundos y así sucesivamente.
  let a={puntos:25,llegadas:[1,0,0]},b={puntos:25,llegadas:[0,2,1]};
  assert.ok(compararPuntos(a,b)<0);
