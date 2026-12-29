@@ -125,6 +125,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           reiniciar={reiniciar} bloqueoReinicio={bloqueoReinicio} campeonato={!!campeonato} />
         <div className="zona-conduccion">
 
+      <div className="marco-vista-pista">
       <div className="vista-pista relative overflow-hidden bg-slate-950">
 
         <CanvasCarrera
@@ -169,14 +170,6 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
         {(avisoPenalizacion || avisoPeligro) && <AvisoObstaculo penalizaciones={penalizaciones} impacto={avisoPenalizacion}/>}
 
-        {ejecutando&&pits&&pits.fase!=="libre"&&<div role="status" className="aviso-pits absolute left-1/2 top-12 -translate-x-1/2 rounded-lg border border-cyan-400/50 bg-slate-950/90 px-3 py-2 text-center text-xs font-bold text-cyan-200 sm:top-4 sm:text-sm">{etiquetaPits}</div>}
-        {ejecutando&&avisoRestauracion?<div role="status" className="aviso-integridad aviso-restauracion">
-          <CheckCircle aria-hidden="true"/><div><strong>¡Monoplaza restaurado!</strong><small>Integridad recuperada al 100%</small></div>
-        </div>:alertaReparacion&&<div role="status" className="aviso-integridad alerta-reparacion">
-          {escenario.oficial?<Flag aria-hidden="true"/>:<Wrench aria-hidden="true"/>}
-          <div><strong>{escenario.oficial?'¡Ingresa a pits!':comodines>0?'¡Repara el monoplaza!':'¡Integridad crítica!'}</strong>
-          <small>{escenario.oficial?(pits?.disponible?'Solicita pits · P':'Entrada de pits no disponible'):comodines>0?'Usa Reparar · R':'Sin comodines disponibles'}</small></div>
-        </div>}
         {/* Velocímetro */}
 
         <div className="velocidad-pista absolute bottom-2 left-2 rounded-lg border border-white/10 bg-slate-950/85 p-2 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:p-4">
@@ -242,11 +235,13 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         </div>
 
         {desacelerando && (
-          <div role="status" aria-live="polite" className="aviso-estado-hud aviso-meta pointer-events-none absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:top-4 sm:px-5 sm:py-3 sm:text-sm">
-            <Flag size={19} className="shrink-0 text-emerald-400" />
-            <div className="whitespace-nowrap">
-              <div>¡META! · Posición {carrera.puesto}/{carrera.participantes}</div>
-              <div className="text-[10px] font-normal text-slate-300 sm:text-xs">Conducción automática · {segundosRestantes} s</div>
+          <div className="aviso-meta-capa">
+            <div role="status" aria-live="polite" className="aviso-meta">
+              <Flag aria-hidden="true" />
+              <div>
+                <strong>¡META! · Posición {carrera.puesto}/{carrera.participantes}</strong>
+                <small>Conducción automática · {segundosRestantes} s</small>
+              </div>
             </div>
           </div>
         )}
@@ -295,6 +290,19 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
         )}
 
+      </div>
+
+      {/* Franja independiente: en móvil no se dibuja ningún aviso de
+          integridad o servicio encima de la imagen de la pista. */}
+      <div className="avisos-servicio">
+        {ejecutando&&avisoRestauracion?<div role="status" className="aviso-integridad aviso-restauracion">
+          <CheckCircle aria-hidden="true"/><div><strong>¡Monoplaza restaurado!</strong><small>Integridad recuperada al 100%</small></div>
+        </div>:alertaReparacion?<div role="status" className="aviso-integridad alerta-reparacion">
+          {escenario.oficial?<Flag aria-hidden="true"/>:<Wrench aria-hidden="true"/>}
+          <div><strong>{escenario.oficial?'¡Ingresa a pits!':comodines>0?'¡Repara el monoplaza!':'¡Integridad crítica!'}</strong>
+          <small>{escenario.oficial?(pits?.disponible?'Solicita pits · P':'Entrada de pits no disponible'):comodines>0?'Usa Reparar · R':'Sin comodines disponibles'}</small></div>
+        </div>:ejecutando&&pits&&pits.fase!=="libre"&&<div role="status" className="aviso-pits"><Flag aria-hidden="true"/><strong>{etiquetaPits}</strong></div>}
+      </div>
       </div>
 
       <ControlesConduccion deshabilitado={!ejecutando||asistido} onControl={cambiarControl} />
