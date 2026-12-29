@@ -9,6 +9,7 @@ exe=os.environ.get('CHROMIUM_PATH')
 
 def preparar(page,circuito):
     page.goto(url,wait_until='networkidle')
+    page.get_by_role('button',name='Continuar').click()
     page.get_by_label('Nombre o apodo').fill('Junior')
     page.get_by_role('button',name='Continuar').click()
     page.locator('.seleccion-equipo').filter(has_text='Chimborazo GP').click()

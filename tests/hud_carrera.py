@@ -11,6 +11,7 @@ if out: Path(out).mkdir(parents=True,exist_ok=True)
 
 def iniciar_partida(page,circuito,maximo=None):
     page.goto(url,wait_until='networkidle')
+    page.get_by_role('button',name='Continuar').click()
     page.get_by_label('Nombre o apodo').fill('Junior')
     page.get_by_role('button',name='Continuar').click()
     page.locator('.seleccion-equipo').filter(has_text='Chimborazo GP').click()
