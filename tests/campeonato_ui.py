@@ -130,6 +130,14 @@ def probar(page,movil):
             expect(page.get_by_role('heading',name='Calendario de circuitos')).to_be_visible(timeout=20000)
             expect(page.locator('.calendario-gp-dnf')).to_contain_text('DSQ')
             page.get_by_role('button',name='Ver clasificación final' if i==3 else 'Ver clasificación',exact=True).click()
+        if i==3:
+            ceremonia=page.locator('.dialogo-campeones')
+            expect(ceremonia).to_be_visible(timeout=20000)
+            expect(ceremonia.locator('.premiacion-jugador')).to_have_attribute('data-puesto','1' if movil else '2')
+            ceremonia.get_by_role('button',name='Ver clasificación final').click()
+            expect(ceremonia).to_have_count(0)
+        else:
+            expect(page.locator('.dialogo-campeones')).to_have_count(0)
         titulo='Campeonato finalizado' if i==3 else 'Clasificación del campeonato'
         expect(page.get_by_role('heading',name=titulo)).to_be_visible(timeout=20000)
         expect(page.locator('.gp-completado')).to_have_count(i+1)
@@ -156,7 +164,7 @@ def probar(page,movil):
         if i<3: page.get_by_role('button',name='Siguiente GP').click()
     expect(page.locator('.campeonato-campeones h2')).to_have_text(['Junior' if movil else 'Tomás Ledesma','Chimborazo GP'])
     expect(page.locator('.campeonato-campeones strong')).to_have_text(['75 pts','145 pts'] if movil else ['79 pts','154 pts'])
-    expect(page.locator('.campeonato-fuegos')).to_have_count(1)
+    expect(page.locator('.dialogo-campeones')).to_have_count(0)
     expect(page.get_by_role('button',name='Siguiente GP')).to_have_count(0)
     page.get_by_role('button',name='Volver al menú').click()
     expect(page.get_by_role('heading',name='Elige tu modo de juego')).to_be_visible()
