@@ -1,0 +1,213 @@
+/* 2.18.0 · Modo de juego, calendario y clasificación del campeonato.
+   El HUD y la pista conservan sus estilos previos. */
+.seleccion-pasos {grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--sel-line);margin-bottom:18px;padding:15px 0;}
+.seleccion-paso.paso-actual {background:#381f2b;border-color:#432632;}
+.seleccion-paso.paso-completado {color:#aed3ca;}
+.seleccion-modos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.seleccion-modo {min-width:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #344357;border-radius:13px;background:var(--sel-panel);text-align:left;transition:border-color .15s,box-shadow .15s;}
+.seleccion-modo:hover {border-color:#7e94ad;}
+.seleccion-modo.modo-elegido {border-color:#49d5ab;box-shadow:inset 0 0 0 1px #49d5ab;}
+.seleccion-modo-imagen {position:relative;overflow:hidden;width:100%;height:clamp(180px,23vw,252px);flex-shrink:0;background:#243448;}
+.seleccion-modo-imagen img {display:block;width:100%;height:100%;object-fit:cover;object-position:center 53%;pointer-events:none;}
+.seleccion-modo-imagen::after {content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 32%,#07101acf 100%);}
+.seleccion-modo-imagen h2 {position:absolute;z-index:1;bottom:19px;left:20px;right:12px;display:flex;gap:10px;align-items:center;font-size:clamp(24px,3vw,34px);font-weight:850;font-style:italic;letter-spacing:-.7px;text-shadow:0 2px 10px #000;}
+.seleccion-modo-imagen h2 svg {flex-shrink:0;}
+.seleccion-modo-cuerpo {flex:1;display:flex;flex-direction:column;width:100%;padding:18px 20px 14px;}
+.seleccion-modo-cuerpo p {color:#bac8d9;min-height:42px;}
+.seleccion-modo-datos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px;padding:12px 0;border-top:1px solid var(--sel-line);border-bottom:1px solid var(--sel-line);}
+.seleccion-modo-datos strong {font-size:19px;display:block;font-weight:800;}
+.seleccion-modo-datos small {font-size:11px;display:block;}
+.seleccion-modo-pie {margin-top:auto;padding-top:13px;color:var(--sel-muted);display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:12px;}
+.modo-elegido .seleccion-modo-pie {color:var(--sel-green);}
+.calendario-gp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.calendario-gp-tarjeta {border:1px solid var(--sel-line);border-radius:11px;background:var(--sel-panel);overflow:hidden;min-width:0;}
+.calendario-gp-tarjeta header {display:flex;justify-content:space-between;align-items:center;gap:5px;padding:10px 12px;border-bottom:1px solid var(--sel-line);font-size:12px;}
+.calendario-gp-tarjeta header span {font-size:11px;font-weight:700;}
+.calendario-oficial {color:#72d9fa;}.calendario-callejero {color:#f9cb71;}
+.calendario-gp-tarjeta .mapa-circuito {height:clamp(98px,13vw,148px);display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#244355,#0e1826 76%);padding:0 5px;}
+.calendario-gp-tarjeta .mapa-circuito svg {width:100%;height:100%;max-width:100%;}
+.calendario-gp-info {padding:11px 12px 13px;}
+.calendario-gp-info h2 {font-size:15px;margin-bottom:5px;overflow-wrap:anywhere;}
+.calendario-gp-info p,.calendario-gp-info small {color:var(--sel-muted);font-size:11px;display:block;margin-top:5px;}
+.calendario-fijo {display:flex;align-items:center;gap:8px;padding:11px 13px;border:1px solid #345749;border-radius:8px;color:#abdccb;background:#102022;margin:15px 0!important;font-size:12px;}
+.calendario-fijo svg {flex-shrink:0;}
+.calendario-resumen-grid {display:grid;grid-template-columns:1.15fr 1fr;gap:12px;}
+.calendario-resumen {padding:16px;}
+.calendario-resumen h2 {font-size:17px;margin-bottom:12px;}
+.calendario-resumen .seleccion-opciones {margin-bottom:8px;}
+.calendario-datos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;}
+.calendario-datos dt {color:var(--sel-muted);font-size:11px;}
+.calendario-datos dd {margin:3px 0 0;font-weight:750;font-size:14px;overflow-wrap:anywhere;}
+.resumen-calendario {display:grid;gap:5px;margin-bottom:13px;}
+.resumen-calendario div {display:flex;gap:9px;align-items:center;background:#0c1623;border:1px solid #27384a;border-radius:6px;padding:7px 9px;font-size:12px;}
+.resumen-calendario span {color:#a4bbcf;white-space:nowrap;}
+.campeonato-titulo {margin-top:32px;}
+.campeonato-progreso {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:13px;}
+.campeonato-progreso-gp {border:1px solid #374659;border-radius:8px;min-width:0;min-height:53px;padding:8px 10px;background:#101927;text-align:left;}
+.campeonato-progreso-gp strong {font-size:12px;line-height:1.3;display:block;overflow-wrap:anywhere;}
+.campeonato-progreso-gp small {font-size:11px;display:flex;align-items:center;gap:3px;margin-top:4px;}
+.campeonato-progreso-gp.gp-completado {background:#102323;border-color:#287d6a;}
+.gp-completado small {color:#57dcaf;}
+.gp-completado:hover {background:#183632;border-color:#57dcaf;}
+.campeonato-progreso-gp.gp-siguiente {background:#331f2a;border-color:#e65e69;}
+.gp-siguiente small {color:#f49da4;}
+.campeonato-metricas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px;}
+.campeonato-metrica {background:var(--sel-panel);border:1px solid var(--sel-line);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.campeonato-metrica small {font-size:12px;display:block;}
+.campeonato-metrica strong {font-weight:850;font-size:27px;line-height:1.18;display:block;margin-top:3px;}
+.campeonato-metrica b {font-size:13px;white-space:nowrap;color:#b9c9da;}
+.campeonato-metrica .campeonato-verde {color:#5ce5b8;}.campeonato-metrica .campeonato-oro {color:#f9cb71;}
+.campeonato-tablas {display:grid;grid-template-columns:1.12fr 1fr;gap:12px;min-width:0;}
+.campeonato-panel-tabla {border:1px solid #344356;border-radius:12px;overflow:hidden;background:var(--sel-panel);min-width:0;}
+.campeonato-panel-tabla header {display:flex;align-items:center;justify-content:space-between;gap:7px;padding:12px 14px;border-bottom:1px solid #344356;}
+.campeonato-panel-tabla header h2 {font-size:17px;}
+.campeonato-panel-tabla header small {font-size:11px;white-space:nowrap;}
+.campeonato-tabla-scroll {overflow:auto;max-height:400px;overscroll-behavior:contain;scrollbar-color:#43596d #122030;scrollbar-width:thin;}
+.campeonato-tabla {width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:13px;}
+.campeonato-tabla thead {position:sticky;top:0;z-index:1;background:#0d1724;}
+.campeonato-tabla th {padding:7px 8px;text-align:left;font-size:10px;color:var(--sel-muted);font-weight:600;}
+.campeonato-tabla th:first-child,.campeonato-tabla td:first-child {width:47px;text-align:center;}
+.campeonato-tabla th:nth-last-child(2),.campeonato-tabla td:nth-last-child(2) {text-align:right;}
+.campeonato-tabla th:nth-child(3),.campeonato-tabla td:nth-child(3) {width:52px;}
+.campeonato-tabla th:last-child,.campeonato-tabla td:last-child {text-align:right;width:63px;}
+.campeonato-tabla td {padding:8px;border-top:1px solid #283748;}
+.campeonato-tabla tbody tr:nth-child(even) {background:#152132;}
+.campeonato-tabla tbody tr.campeonato-fila-jugador {background:#17374c;}
+.campeonato-fila-jugador td:first-child {box-shadow:inset 3px 0 #63b8f6;}
+.campeonato-tabla td:first-child {color:#b0c4da;font-weight:750;}
+.campeonato-identidad {border-left:3px solid;padding-left:7px;text-align:left;min-width:0;}
+.campeonato-identidad strong {display:block;font-size:12px;line-height:1.2;overflow-wrap:anywhere;}
+.campeonato-identidad small {display:block;color:var(--sel-muted);font-size:10px;line-height:1.3;margin-top:2px;overflow-wrap:anywhere;}
+.campeonato-tu {color:#88d4ff;font-size:10px;white-space:nowrap;}
+.campeonato-puntos-ultimo {color:#a5d8ca;font-size:12px;}
+.campeonato-puntos-total {font-size:17px;font-weight:850;}
+.campeonato-fila-jugador .campeonato-puntos-total {color:#f9cb71;}
+.campeonato-tabs {display:none;}
+.campeonato-campeones {position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.campeonato-campeon {position:relative;overflow:hidden;border:1px solid #997a3e;border-radius:12px;background:linear-gradient(125deg,#282720,#111c2a 72%);padding:18px;min-width:0;}
+.campeonato-campeon-etiqueta {font-size:12px;font-weight:800;display:flex;gap:6px;align-items:center;color:#f9cb71;}
+.campeonato-campeon-fila {display:grid;grid-template-columns:1fr .85fr;gap:8px;align-items:center;margin-top:13px;}
+.campeonato-campeon-fila h2 {font-size:clamp(19px,2vw,26px);overflow-wrap:anywhere;}
+.campeonato-campeon-fila p {color:var(--sel-muted);font-size:12px;margin-top:3px;}
+.campeonato-campeon-fila strong {display:block;font-size:clamp(27px,4vw,40px);color:#f9cb71;line-height:1.25;margin-top:5px;}
+.campeonato-campeon-fila svg {width:100%;height:auto;}
+.campeonato-fuegos {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:2;}
+.campeonato-puntos-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
+.campeonato-puntos-grid>div {background:#0e1925;border:1px solid #384a5d;border-radius:8px;text-align:center;padding:10px 6px;}
+.campeonato-puntos-grid span {display:block;font-size:12px;color:var(--sel-muted);}
+.campeonato-puntos-grid strong {display:block;color:#f9cb71;font-size:24px;font-weight:800;}
+.campeonato-reglas ul {margin:15px 0 0;padding-left:20px;color:#bfccdb;font-size:13px;list-style:disc;line-height:1.5;}
+.campeonato-reglas li+li {margin-top:6px;}
+.resultado-gp-scroll {margin-top:12px;border:1px solid #344356;border-radius:8px;max-height:55dvh;}
+.resultado-gp-boton,.sortear-calendario {flex-shrink:0;font-size:12px;}
+.campeonato-etiqueta-carrera {display:inline-block;color:#f9cb71;font-size:10px;font-weight:750;letter-spacing:.01em;margin-left:5px;white-space:nowrap;}
+@media(max-width:900px) {
+ .seleccion-cabecera-acciones {gap:7px;}
+ .campeonato-panel-tabla header h2{font-size:15px;}
+}
+@media(max-width:680px) {
+ .seleccion-cabecera-acciones .puntuacion-menu span {display:none;}
+ .seleccion-pasos {gap:2px;margin-bottom:13px;padding:12px 0;}
+ .seleccion-paso strong {font-size:10px;}
+ .seleccion-modos {grid-template-columns:1fr;gap:10px;}
+ .seleccion-modo-imagen {height:151px;}
+ .seleccion-modo-imagen h2 {bottom:11px;left:13px;gap:7px;font-size:24px;}
+ .seleccion-modo-imagen h2 svg {width:21px;}
+ .seleccion-modo-cuerpo {padding:11px 13px 10px;}
+ .seleccion-modo-cuerpo p {font-size:12px;min-height:0;}
+ .seleccion-modo-datos {margin-top:9px;padding:7px 0;gap:10px;}
+ .seleccion-modo-datos strong {font-size:16px;}
+ .seleccion-modo-pie {padding-top:9px;}
+ .calendario-gp-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .calendario-gp-tarjeta header {padding:7px 8px;font-size:10px;}
+ .calendario-gp-tarjeta header span {font-size:10px;}
+ .calendario-gp-tarjeta .mapa-circuito {height:88px;}
+ .calendario-gp-info {padding:8px;}
+ .calendario-gp-info h2 {font-size:13px;}
+ .calendario-gp-info p,.calendario-gp-info small {font-size:10px;}
+ .calendario-fijo {padding:8px;font-size:11px;margin:10px 0!important;}
+ .calendario-resumen-grid {grid-template-columns:1fr;gap:9px;}
+ .calendario-resumen {padding:12px;}
+ .calendario-resumen h2 {font-size:15px;margin-bottom:9px;}
+ .sortear-calendario {max-width:100px;font-size:11px;padding:7px 9px;line-height:1.2;gap:5px;}
+ .sortear-calendario svg {flex-shrink:0;}
+ .campeonato-titulo {margin-top:20px;}
+ .resultado-gp-boton {font-size:11px;max-width:110px;white-space:normal;padding:7px 8px;min-height:36px;}
+ .campeonato-progreso {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:9px;}
+ .campeonato-progreso-gp {padding:6px 8px;min-height:46px;}
+ .campeonato-progreso-gp strong {font-size:11px;}
+ .campeonato-progreso-gp small {font-size:10px;margin-top:2px;}
+ .campeonato-metricas {gap:6px;margin-bottom:9px;}
+ .campeonato-metrica {display:block;padding:9px 8px;}
+ .campeonato-metrica small {font-size:10px;white-space:normal;}
+ .campeonato-metrica strong {font-size:22px;}
+ .campeonato-metrica b {font-size:11px;display:block;margin-top:3px;}
+ .campeonato-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;}
+ .campeonato-tabs button {min-height:39px;padding:7px;border:1px solid #3a4e65;border-radius:7px;background:#172535;font-weight:750;font-size:12px;}
+ .campeonato-tabs button[aria-pressed=true] {background:#1c3b56;border-color:#7bc4fc;}
+ .campeonato-tablas {display:block;}
+ .campeonato-panel-tabla:not(.tabla-visible) {display:none;}
+ .campeonato-panel-tabla header {padding:8px 10px;}
+ .campeonato-panel-tabla header h2 {font-size:14px;}
+ .campeonato-panel-tabla header small {font-size:10px;}
+ .campeonato-tabla-scroll {max-height:clamp(242px,40dvh,365px);}
+ .campeonato-tabla td {padding:7px 5px;}
+ .campeonato-tabla th {padding:6px 5px;}
+ .campeonato-tabla th:first-child,.campeonato-tabla td:first-child {width:34px;}
+ .campeonato-tabla th:nth-child(3),.campeonato-tabla td:nth-child(3) {width:36px;}
+ .campeonato-tabla th:last-child,.campeonato-tabla td:last-child {width:42px;}
+ .campeonato-tabla {font-size:12px;}
+ .campeonato-identidad {padding-left:5px;}
+ .campeonato-identidad strong {font-size:11px;}
+ .campeonato-identidad small {font-size:9px;}
+ .campeonato-puntos-total {font-size:15px;}
+ .campeonato-puntos-ultimo {font-size:11px;}
+ .campeonato-campeones {grid-template-columns:1fr;gap:8px;margin-bottom:9px;}
+ .campeonato-campeon {padding:12px;}
+ .campeonato-campeon-fila {margin-top:9px;}
+ .campeonato-campeon-fila strong {font-size:29px;}
+ .campeonato-pantalla .seleccion-navegacion-acciones button {font-size:12px;}
+ .campeonato-puntos-grid {gap:5px;}
+ .campeonato-puntos-grid>div {padding:7px 3px;}
+ .campeonato-puntos-grid strong {font-size:20px;}
+}
+@media(max-width:360px) {
+ .seleccion-paso strong {font-size:9px;}
+ .seleccion-cabecera-acciones .seleccion-ayuda {padding:6px;}
+ .seleccion-marca {font-size:21px;}
+}
+.gp-descalificado small {color:#fca5a5;}
+@media(min-width:681px) {
+ .campeonato-panel-tabla .campeonato-tabla-scroll {max-height:clamp(250px,calc(100dvh - 430px),400px);}
+ .campeonato-finalizado .campeonato-panel-tabla .campeonato-tabla-scroll {max-height:clamp(220px,calc(100dvh - 560px),400px);}
+}
+
+/* 2.18.1 · Acceso directo al selector de modo desde los circuitos. */
+.cambiar-modo-pistas {flex-shrink:0;font-size:13px;white-space:nowrap;}
+.seleccion-titulo > div {overflow-wrap:anywhere;}
+@media(max-width:680px) {
+ .cambiar-modo-pistas {font-size:11px;gap:5px;padding:7px 9px;min-height:39px;white-space:normal;max-width:116px;line-height:1.2;}
+ .cambiar-modo-pistas svg {flex-shrink:0;}
+}
+
+/* 2.18.2 · Calendario activo, accesible sin perder la temporada. */
+.calendario-en-curso .calendario-proximo {border-color:#52d9ad;box-shadow:inset 0 0 0 1px #52d9ad;}
+.calendario-en-curso .calendario-disputado {border-color:#5c6d80;}
+.calendario-en-curso .calendario-gp-tarjeta {display:flex;flex-direction:column;}
+.calendario-en-curso .calendario-gp-info {flex:1;}
+.calendario-estado-gp {display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 12px;border-top:1px solid var(--sel-line);font-size:11px;color:#b8c8d9;background:#0e1927;}
+.calendario-estado-gp strong {white-space:nowrap;color:#d0e9e0;}
+.calendario-estado-gp.calendario-gp-activo {color:#86f2c9;background:#153a31;font-weight:800;}
+.calendario-estado-gp.calendario-gp-dnf {color:#ffb2ac;}
+.calendario-aviso {display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:8px;border:1px solid #6b4d3b;background:#36271c;color:#ffe2af;font-size:13px;}
+.calendario-aviso svg {flex-shrink:0;}
+.calendario-aviso p {margin-top:3px;font-size:12px;color:#f2dbc2;}
+.calendario-aviso-ok {border-color:#3c7966;background:#112f28;color:#b5f9df;}
+.calendario-aviso-ok p {color:#b9d9cb;}
+.calendario-metricas {margin:14px 0;}
+.torneo-finalizar {color:#ffc0bc!important;border-color:#a64b4a!important;}
+@media(max-width:640px) {
+ .calendario-en-curso .seleccion-titulo {gap:9px;flex-wrap:wrap;}
+ .calendario-en-curso .torneo-finalizar {font-size:12px;}
+ .calendario-estado-gp {padding:8px;font-size:10px;}
+}

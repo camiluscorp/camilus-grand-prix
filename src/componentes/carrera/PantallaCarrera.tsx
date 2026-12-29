@@ -1,5 +1,7 @@
+import type { EstadisticasCarrera } from '../../modelos/Carrera';
+import type { ConfiguracionPartida } from '../../constantes/configuracionPartida';
 import { APLICACION } from "../../constantes/aplicacion";
-import { useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {obtenerPodio} from "../../motor/carrera/podio";
 import PodioGanadores from "./podio/PodioGanadores";
 import { Menu, X, Volume2, Gamepad2, House } from "lucide-react";
@@ -16,6 +18,8 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Wrench,
+  CheckCircle,
 } from "lucide-react";
 
 import { OBSTACULOS } from "../../constantes/obstaculos";
@@ -31,10 +35,15 @@ import { formatearTiempo } from "../../utilidades/cronometro";
 
 import ControlesConduccion from "../controles/ControlesConduccion";
 
-export default function PantallaCarrera({ volumenInicial = .55, silencioInicial = false, onVolver }: { volumenInicial?: number; silencioInicial?: boolean; onVolver: () => void }) {
+interface ContextoGP {
+ numero:number;
+ total:number;
+ onFinalizar:(resultado:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>)=>void;
+}
+export default function PantallaCarrera({ volumenInicial = .55, silencioInicial = false, onVolver, campeonato }: { volumenInicial?: number; silencioInicial?: boolean; onVolver: (resultado:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>) => void; campeonato?:ContextoGP }) {
 
   const {
-    senalMovil, comodines, usarComodin, pits, pedirPits,
+    senalMovil, comodines, usarComodin, pits, pedirPits, pulsarMapa, avisoRestauracion, consultarCarrera,
     volumen, setVolumen, silencio, setSilencio,
     canvasRef, mapaRef,
     estado,
@@ -57,6 +66,20 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const permitirComodines = cantidadComodines(escenario) > 0;
   const podio=useMemo(()=>obtenerPodio(estado,carrera),[estado,carrera]);
   const pilotoJugador=carrera.clasificacion.find(f=>f.jugador);
+  const entregado=useRef(false);
+  const entregarResultado=useCallback(()=>{
+    if(!campeonato||estado!=='finalizado'||!carrera.finalizada||entregado.current)return;
+    entregado.current=true;
+    campeonato.onFinalizar(carrera,{volumen,silencio});
+  },[campeonato,estado,carrera,volumen,silencio]);
+  useEffect(()=>{
+    // Los tres primeros conservan la ceremonia original antes de ver la tabla acumulada.
+    if(estado==='finalizado'&&!podio)entregarResultado();
+  },[estado,podio,entregarResultado]);
+  const bloqueoReinicio=!!campeonato&&carrera.finalizada;
+  const salir=()=>onVolver(consultarCarrera(),{volumen,silencio});
+  const accionFinal=campeonato?entregarResultado:salir;
+  const textoFinal=campeonato?(carrera.descalificada?'Calendario de circuitos':'Ver clasificación'):'Elegir circuito';
 
   const ejecutando =
     estado === "ejecutando";
@@ -67,6 +90,8 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const etiquetaPits=pits?.fase==="solicitado"?`PITS solicitados · ${pits.distancia} m`:pits?.fase==="aproximacion"?"Aproximación automática · frenando":pits?.fase==="entrada"?"PIT LANE · máximo 80 km/h":pits?.fase==="servicio"?`Servicio · ${Math.ceil(pits.segundos)} s`:pits?.fase==="salida"?"Reincorporación automática":"";
   const repararDisponible=permitirComodines && ejecutando && senalMovil.salida && !asistido && comodines>0 && estadisticas.danos>0;
   const pitsDisponible=!!pits&&ejecutando&&pits.disponible;
+
+  const alertaReparacion=ejecutando&&senalMovil.salida&&estadisticas.danos>50&&!asistido&&(!pits||pits.fase==='libre');
 
   const avisoPenalizacion = ejecutando && penalizaciones.aviso > 0 && penalizaciones.ultimo !== null;
   const avisoPeligro = ejecutando && estadisticas.velocidad > 0 && !avisoPenalizacion && penalizaciones.peligro !== null;
@@ -83,7 +108,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           <div><h1>CAMILUS <span>GP</span></h1><p>{APLICACION.descripcion}</p></div>
         </div>
         <div className="titulo-circuito">
-          <h2>{escenario.nombre}</h2>
+          <h2>{escenario.nombre}{campeonato&&<span className="campeonato-etiqueta-carrera">GP {campeonato.numero}/{campeonato.total}</span>}</h2>
           <p>{carrera.vueltasTotales} {carrera.vueltasTotales === 1 ? "vuelta" : "vueltas"} · {(escenario.longitud * carrera.vueltasTotales / 100_000).toFixed(2)} km</p>
         </div>
         <span className="version-carrera">v{APLICACION.version}</span>
@@ -96,8 +121,8 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           pits={pits?{solicitado:pits.fase==="solicitado",disponible:pitsDisponible}:undefined} pedirPits={pedirPits}
           vuelta={carrera.vueltaActual} vueltas={carrera.vueltasTotales} puesto={carrera.puesto}
           participantes={carrera.participantes}
-          reparar={usarComodin} alternar={estado === "finalizado" ? reiniciar : activa ? pausar : iniciar}
-          reiniciar={reiniciar} />
+          reparar={usarComodin} alternar={estado === "finalizado" ? accionFinal : activa ? pausar : iniciar}
+          reiniciar={reiniciar} bloqueoReinicio={bloqueoReinicio} campeonato={!!campeonato} />
         <div className="zona-conduccion">
 
       <div className="vista-pista relative overflow-hidden bg-slate-950">
@@ -106,7 +131,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           canvasRef={canvasRef}
         />
 
-        <HudCarrera mapaRef={mapaRef} senal={senalMovil} danos={estadisticas.danos}
+        <HudCarrera mapaRef={mapaRef} pulsarMapa={pulsarMapa} senal={senalMovil} danos={estadisticas.danos}
           comodines={comodines} permitirComodines={permitirComodines}
           repararDisponible={repararDisponible} reparar={usarComodin}
           penalizaciones={penalizaciones} maximoImpactos={OBSTACULOS.maximoImpactos}
@@ -145,6 +170,13 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         {(avisoPenalizacion || avisoPeligro) && <AvisoObstaculo penalizaciones={penalizaciones} impacto={avisoPenalizacion}/>}
 
         {ejecutando&&pits&&pits.fase!=="libre"&&<div role="status" className="aviso-pits absolute left-1/2 top-12 -translate-x-1/2 rounded-lg border border-cyan-400/50 bg-slate-950/90 px-3 py-2 text-center text-xs font-bold text-cyan-200 sm:top-4 sm:text-sm">{etiquetaPits}</div>}
+        {ejecutando&&avisoRestauracion?<div role="status" className="aviso-integridad aviso-restauracion">
+          <CheckCircle aria-hidden="true"/><div><strong>¡Monoplaza restaurado!</strong><small>Integridad recuperada al 100%</small></div>
+        </div>:alertaReparacion&&<div role="status" className="aviso-integridad alerta-reparacion">
+          {escenario.oficial?<Flag aria-hidden="true"/>:<Wrench aria-hidden="true"/>}
+          <div><strong>{escenario.oficial?'¡Ingresa a pits!':comodines>0?'¡Repara el monoplaza!':'¡Integridad crítica!'}</strong>
+          <small>{escenario.oficial?(pits?.disponible?'Solicita pits · P':'Entrada de pits no disponible'):comodines>0?'Usa Reparar · R':'Sin comodines disponibles'}</small></div>
+        </div>}
         {/* Velocímetro */}
 
         <div className="velocidad-pista absolute bottom-2 left-2 rounded-lg border border-white/10 bg-slate-950/85 p-2 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:p-4">
@@ -210,7 +242,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
         </div>
 
         {desacelerando && (
-          <div role="status" aria-live="polite" className="aviso-estado-hud pointer-events-none absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:top-4 sm:px-5 sm:py-3 sm:text-sm">
+          <div role="status" aria-live="polite" className="aviso-estado-hud aviso-meta pointer-events-none absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:top-4 sm:px-5 sm:py-3 sm:text-sm">
             <Flag size={19} className="shrink-0 text-emerald-400" />
             <div className="whitespace-nowrap">
               <div>¡META! · Posición {carrera.puesto}/{carrera.participantes}</div>
@@ -245,13 +277,13 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
               <button
                 type="button"
-                onClick={estado === "finalizado" ? reiniciar : iniciar}
+                onClick={estado === "finalizado" ? accionFinal : iniciar}
                 className="mx-auto mt-3 flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-500 sm:mt-5 sm:px-6 sm:py-3"
               >
 
                 <Play size={18} />
 
-                {estado === "finalizado" ? "Nueva carrera" : estado === "pausado"
+                {estado === "finalizado" ? textoFinal : estado === "pausado"
                   ? "Continuar"
                   : "Iniciar"}
 
@@ -310,7 +342,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           <button
             type="button"
             onClick={
-              estado === "finalizado" ? reiniciar : activa ? pausar : iniciar
+              estado === "finalizado" ? accionFinal : activa ? pausar : iniciar
             }
             className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white transition-colors sm:px-4 ${
               activa
@@ -327,7 +359,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
 
             {activa
               ? "Pausar"
-              : estado === "finalizado" ? "Nueva carrera" : estado === "pausado"
+              : estado === "finalizado" ? textoFinal : estado === "pausado"
                 ? "Continuar"
                 : "Iniciar"}
 
@@ -336,7 +368,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
           <button
             type="button"
             onClick={reiniciar}
-            disabled={estado === "detenido"}
+            disabled={estado === "detenido" || bloqueoReinicio}
             className="flex items-center justify-center gap-2 rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-600 disabled:opacity-40 sm:px-4"
           >
 
@@ -351,14 +383,14 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       </div>
 
       <ClasificacionCarrera carrera={carrera} />
-      {podio&&<PodioGanadores podio={podio} circuito={escenario.nombre} tiempo={carrera.tiempo} puesto={carrera.puesto} participantes={carrera.participantes}/>}
+      {podio&&<PodioGanadores podio={podio} circuito={escenario.nombre} tiempo={carrera.tiempo} puesto={carrera.puesto} participantes={carrera.participantes} alCerrar={campeonato?entregarResultado:undefined}/>}
 
       <dialog ref={dialogo} className="dialogo-gp" aria-labelledby="titulo-menu-carrera">
         <header><h2 id="titulo-menu-carrera">Menú de carrera</h2><button type="button" aria-label="Cerrar menú" onClick={()=>dialogo.current?.close()}><X/></button></header>
-        <button type="button" className="opcion-menu-gp" onClick={()=>{dialogo.current?.close(); if(estado === "finalizado") reiniciar(); else iniciar();}}><Play size={20}/>{estado === "finalizado" ? "Nueva carrera" : estado === "detenido" ? "Iniciar carrera" : "Reanudar carrera"}</button>
+        <button type="button" className="opcion-menu-gp" onClick={()=>{dialogo.current?.close(); if(estado === "finalizado") accionFinal(); else iniciar();}}><Play size={20}/>{estado === "finalizado" ? textoFinal : estado === "detenido" ? "Iniciar carrera" : "Reanudar carrera"}</button>
         <div className="audio-menu-gp"><label><Volume2 size={20}/> Volumen · {Math.round(volumen*100)}%<input type="range" min={0} max={100} value={Math.round(volumen*100)} disabled={silencio} onChange={e=>setVolumen(Number(e.target.value)/100)}/></label><button type="button" aria-pressed={silencio} onClick={()=>setSilencio(!silencio)}>{silencio ? "Activar sonido" : "Silenciar sonido"}</button></div>
         <button type="button" className="opcion-menu-gp" onClick={()=>{dialogo.current?.close(); ayuda.current?.showModal();}}><Gamepad2 size={20}/> Instrucciones de juego</button>
-        <button type="button" className="opcion-menu-gp" onClick={onVolver}><House size={20}/> Menú principal</button>
+        {(campeonato||estado!=='finalizado')&&<button type="button" className="opcion-menu-gp" onClick={salir}><House size={20}/> {campeonato?'Salir al calendario de circuitos':'Selección de circuitos'}</button>}
       </dialog>
       <dialog ref={ayuda} className="dialogo-gp dialogo-ayuda-gp" aria-label="Instrucciones de juego" onCancel={e=>{e.preventDefault(); ayuda.current?.close(); dialogo.current?.showModal();}}>
         <header><h2>Instrucciones de juego</h2><button type="button" aria-label="Volver al menú de carrera" onClick={()=>{ayuda.current?.close(); dialogo.current?.showModal();}}><X/></button></header>

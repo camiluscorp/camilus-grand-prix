@@ -12,6 +12,7 @@ import BotonAccionTactil from '../controles/BotonAccionTactil';
 interface Props {
   mapaRef:RefObject<HTMLCanvasElement|null>;
   senal:SenalSalida;
+  pulsarMapa:()=>void;
   danos:number;
   comodines:number;
   permitirComodines:boolean;
@@ -31,7 +32,9 @@ export default function HudCarrera(p:Props){
   const disponibles=p.penalizaciones.restantes;
   return <>
     <div className="hud-carrera" aria-label="Telemetría de conducción">
+      <BotonAccionTactil className="hud-mapa-interactivo" ejecutar={p.pulsarMapa} aria-label={`Mapa de ${escenario.nombre}`}>
       <canvas ref={p.mapaRef} className="hud-minimapa" width={ancho} height={alto} role="img" aria-label={`Minimapa en tiempo real de ${escenario.nombre}`}/>
+      </BotonAccionTactil>
       <aside className="hud-panel" aria-label="Estado del vehículo">
         <EstadoMonoplaza danos={p.danos}/>
         {p.permitirComodines&&<section className="hud-seccion hud-reparacion" aria-label="Comodines de reparación">

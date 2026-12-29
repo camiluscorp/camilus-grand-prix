@@ -3,7 +3,7 @@ import { crearAudioCarrera } from "../motor/sonido/audioCarrera";
 import { crearMotor3D } from "../motor/tresD/motor3D";
 import { obtenerPenalizaciones } from "../motor/obstaculos/estadoObstaculos";
 import { cantidadComodines } from "../constantes/comodines";
-import { obtenerDanos, repararConComodin } from "../motor/colisiones/impactos";
+import { obtenerDanos, repararConComodin, repararMonoplaza } from "../motor/colisiones/impactos";
 import {
   useCallback,
   useEffect,
@@ -135,6 +135,34 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
     setEstadisticas(a => ({...a, danos: obtenerDanos(renderizadoRef.current)}));
   }, []);
 
+  // Secuencia secreta local a cada carrera. No consume recursos ni altera sanciones.
+  const secuenciaMapa = useRef({cantidad:0, ultimo:0});
+  const [avisoRestauracion,setAvisoRestauracion] = useState(false);
+  const avisoTimer = useRef<ReturnType<typeof setTimeout>|null>(null);
+  const limpiarSecreto = useCallback(() => {
+    secuenciaMapa.current = {cantidad:0,ultimo:0};
+    if(avisoTimer.current!==null) clearTimeout(avisoTimer.current);
+    avisoTimer.current=null;
+  },[]);
+  useEffect(()=>limpiarSecreto,[limpiarSecreto]);
+  const pulsarMapa = useCallback(() => {
+    if(estadoRef.current!=="ejecutando" || salidaRef.current<CARRERA.segundosSalida) {
+      secuenciaMapa.current={cantidad:0,ultimo:0}; return;
+    }
+    const ahora=performance.now();
+    const anterior=secuenciaMapa.current;
+    const cantidad=ahora-anterior.ultimo<=800?anterior.cantidad+1:1;
+    secuenciaMapa.current={cantidad,ultimo:ahora};
+    if(cantidad<5)return;
+    secuenciaMapa.current={cantidad:0,ultimo:0};
+    repararMonoplaza(renderizadoRef.current,100);
+    setEstadisticas(a=>({...a,danos:obtenerDanos(renderizadoRef.current)}));
+    setAvisoRestauracion(true);
+    if(avisoTimer.current!==null)clearTimeout(avisoTimer.current);
+    avisoTimer.current=setTimeout(()=>{setAvisoRestauracion(false);avisoTimer.current=null;},2000);
+  },[]);
+  const consultarCarrera=useCallback(()=>obtenerEstadisticasCarrera(renderizadoRef.current),[]);
+
   const limpiarControles = useCallback(() => {
 
     controlesRef.current = {
@@ -171,6 +199,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
 
     limpiarControles();
 
+    secuenciaMapa.current={cantidad:0,ultimo:0};
     faseAnteriorRef.current = estadoRef.current;
     estadoRef.current = "pausado";
 
@@ -182,6 +211,8 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
 
     limpiarControles();
 
+    limpiarSecreto();
+    setAvisoRestauracion(false);
     comodinesRef.current = cantidadComodines(obtenerEscenarioActivo());
     setComodines(comodinesRef.current);
     salidaRef.current = 0;
@@ -205,7 +236,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
       ...ESTADISTICAS_INICIALES,
     });
 
-  }, [limpiarControles]);
+  }, [limpiarControles,limpiarSecreto]);
 
   const cambiarControl = useCallback((
     accion: AccionConduccion,
@@ -571,7 +602,7 @@ export function useMotorGrafico(volumenInicial = .55, silencioInicial = false) {
   }, [limpiarControles]);
 
   return {
-    senalMovil, comodines, usarComodin, pits, pedirPits,
+    senalMovil, comodines, usarComodin, pits, pedirPits, pulsarMapa, avisoRestauracion, consultarCarrera,
     volumen, setVolumen, silencio, setSilencio,
     canvasRef, mapaRef,
     estado,

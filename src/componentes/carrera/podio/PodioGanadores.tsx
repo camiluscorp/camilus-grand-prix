@@ -8,13 +8,13 @@ import {renderizarGanadores} from '../../../motor/tresD/podio3D';
 import {ajustesGraficos} from '../../../constantes/configuracionPartida';
 import {animarFuegos} from './fuegosArtificiales';
 
-interface Props {podio:ResultadoPodio;circuito:string;tiempo:number;puesto:number;participantes:number}
+interface Props {podio:ResultadoPodio;circuito:string;tiempo:number;puesto:number;participantes:number;alCerrar?:()=>void}
 
 /** El hijo se desmonta al cerrar: cancela animación, timer y libera el diálogo.
  * Al reiniciarse la carrera se desmonta también este contenedor. */
 export default function PodioGanadores(props:Props){
  const [cerrado,setCerrado]=useState(false);
- return cerrado?null:<Presentacion {...props} onCerrar={()=>setCerrado(true)}/>;
+ return cerrado?null:<Presentacion {...props} onCerrar={()=>{setCerrado(true);props.alCerrar?.();}}/>;
 }
 
 function Presentacion({podio,circuito,tiempo,puesto,participantes,onCerrar}:Props&{onCerrar:()=>void}){
