@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.17.4
+# Camilus Grand Prix — 2.18.2
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -25,6 +25,39 @@ npm run preview
 ```
 
 Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. Si no se puede inicializar WebGL, se conserva el renderizador Canvas 2D de respaldo (que no muestra el nuevo arte 3D).
+
+## Novedades 2.18.2 — Alertas de integridad y continuidad del torneo
+
+- Al bajar del 50 % de integridad, los circuitos callejeros recomiendan reparar (o avisan si no quedan comodines); los oficiales indican solicitar pits.
+- El aviso de meta y conducción automática se centra dentro de la vista de conducción móvil.
+- Easter egg: cinco pulsaciones consecutivas del minimapa (máximo 800 ms entre ellas, durante una carrera iniciada) restauran la integridad al 100 %. No consumen comodines, no requieren pits ni eliminan sanciones.
+- Abandonar o ser descalificado en un GP del campeonato lleva al calendario actual, conserva sus puntos y permite continuar con la siguiente fecha. El jugador obtiene cero puntos; los rivales puntúan según su orden real al abandonar, con la excepción de una fecha cancelada antes de la largada (cero puntos para todos).
+- El calendario muestra el progreso y permite consultar las clasificaciones o finalizar el torneo con confirmación.
+
+## Novedades 2.18.1 — Retorno rápido a los circuitos
+
+- Al finalizar una carrera simple, se conserva la pantalla de resultados y, cuando corresponde, el podio. El botón principal **Elegir circuito** (también en la barra móvil y en el menú de carrera) abre directamente el catálogo de las ocho pistas, sin repetir la selección de modo, piloto ni escudería y sin un diálogo de confirmación.
+- Se mantienen el nombre del piloto, dorsal, escudería, última pista seleccionada, vueltas, dificultad, penalizaciones, gráficos y los ajustes de audio vigentes al salir. Se puede elegir otro circuito y modificar los ajustes antes de preparar la siguiente carrera.
+- El botón **Cambiar modo** del catálogo abre la pantalla inicial de modos. En un regreso rápido, al pulsar Continuar con un nombre válido se pasa directamente a la selección de circuitos o al calendario, conservando piloto y escudería. Los pasos de piloto y escudería siguen siendo editables.
+- La opción **Reiniciar** permite repetir el mismo circuito. Si se abandona una carrera simple todavía sin finalizar desde el menú de carrera, se solicita confirmación y se vuelve igualmente al catálogo. El campeonato mantiene su navegación, puntuación, podios y clasificación acumulada de la versión 2.18.0.
+- No se modifica el motor de conducción, la IA, los circuitos ni las reglas de reparación. Las pruebas de navegador validan el flujo de retorno tras podio y descalificación, la conservación de la configuración y el cambio de modo, tanto en escritorio como en móvil emulado.
+
+## Novedades 2.18.0 — Carrera simple y campeonato
+
+- Nuevo primer paso **Modo de juego**, con dos tarjetas que utilizan capturas del propio videojuego. Se conserva el flujo de piloto, escudería, circuito y ajustes.
+- **Carrera simple:** conserva los ocho circuitos ordenados por dificultad, selección libre, de 1 a 10 vueltas y la clasificación/podio por carrera.
+- **Campeonato:** cuatro circuitos distintos sorteados mediante Fisher–Yates entre los ocho disponibles. Es posible repetir el sorteo antes de iniciar; después quedan fijos el calendario, la escudería, la identidad de los 20 pilotos y la configuración. Una vuelta predeterminada por GP; opciones de 1, 2, 3 o 5 vueltas.
+- Se conservan las configuraciones de dificultad, gráficos y audio. El límite de penalizaciones se aplica únicamente a los circuitos callejeros. Cada GP empieza con monoplaza, cronometraje, rivales, semáforo, comodines y pits nuevos; las modificaciones de audio durante un GP se mantienen en el siguiente.
+- **Puntuación de Gran Premio completa:** 25, 18, 15, 12, 10, 8, 6, 4, 2 y 1 para las diez primeras posiciones. Del 11.º al 20.º y descalificados: cero. Sin carreras sprint ni punto adicional por vuelta rápida. Los constructores suman los puntos de sus dos pilotos.
+- El resultado se toma de la clasificación real del motor al finalizar el jugador (o al ser descalificado): por tiempos de meta entre los que ya terminaron y por avance de pista para los demás. No se inventan tiempos ni se prolonga la simulación para esperar a los otros 19 coches. El podio y sus siete segundos, así como la desaceleración original de diez segundos, se conservan.
+- Tras cada GP se muestra el resultado acumulado de pilotos y constructores (posición, puntos del último GP y total), calendario y siguiente GP. La tabla destaca al jugador y su equipo, con pestañas en móvil, y permite consultar el detalle de todos los GP ya disputados.
+- Los empates se resuelven por mayor número de victorias, segundos puestos, terceros puestos, etc. Si la igualdad es exacta se comparte el puesto; es una adaptación arcade porque el juego no dispone de sesiones de clasificación cronometrada.
+- Pantalla de ambos campeones al final del cuarto GP, con pirotecnia durante siete segundos si el jugador gana uno o ambos títulos. Se impide repetir un GP con resultado ya registrado; los reinicios del GP actual siguen disponibles antes de que finalice.
+- El campeonato es una sesión en memoria. El progreso se mantiene entre GP, pero abandonar el campeonato (con confirmación) o recargar la página termina la sesión. Se mantiene el guardado local del nombre del jugador.
+- Nuevos módulos de dominio en `src/utilidades/campeonato/` y pantallas en `src/componentes/campeonato/`. No hay dependencias nuevas; no se modifican trazados, física, IA, obstáculos ni controles multitáctiles.
+- Pruebas: `npm run test:campeonato` valida sorteos sin repetición, puntuación, registros reales del cronómetro, descalificación, idempotencia y desempates; `npm run test:parrilla` comprueba la regresión de los ocho circuitos. Con Vite en ejecución y Playwright para Python: `python tests/campeonato_ui.py` prueba la navegación completa de ambos modos en escritorio y móvil emulado, controlando las posiciones de meta y reduciendo las esperas **solo en el navegador de pruebas**, sin añadir ganchos de prueba al código de producción.
+
+- Validación de esta entrega: compilación TypeScript/Vite correcta; 80 parrillas, 300 sorteos y dos campeonatos integrados (PC/móvil emulado) completados mediante posiciones controladas; menú en cuatro tamaños, ocho minimapas y siete disposiciones del HUD, reparación multitáctil en vertical/horizontal y solicitud/cancelación de pits. Las pruebas de navegador de esta versión se ejecutaron con el renderizador de respaldo Canvas 2D. No se han realizado pruebas en teléfonos físicos ni cuatro carreras completas conducidas manualmente. Se conservan la advertencia por tamaño del paquete de Three.js y los cuatro avisos de lint preexistentes.
 
 ## Controles y competición
 

@@ -1,69 +1,86 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Flag, UsersRound, Map, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Flag, UsersRound, Map, RotateCcw, Shuffle, Trophy } from 'lucide-react';
 import { APLICACION } from '../../constantes/aplicacion';
 import { EQUIPOS, DIFICULTADES, CONFIGURACION_INICIAL, type ConfiguracionPartida } from '../../constantes/configuracionPartida';
 import { TOTAL_PARTICIPANTES, crearParrillaPilotos, type Equipo } from '../../constantes/equipos';
 import { MAX_NOMBRE_PILOTO, nombrePilotoValido, normalizarNombrePiloto } from '../../utilidades/nombrePiloto';
-import { ESCENARIOS, CATALOGO_CIRCUITOS } from '../../escenarios/escenarioActivo';
+import { ESCENARIOS, CATALOGO_CIRCUITOS, type IdEscenario } from '../../escenarios/escenarioActivo';
 import { cantidadComodines } from '../../constantes/comodines';
 import MonoplazaGaraje from './MonoplazaGaraje';
 import MapaCircuito from './MapaCircuito';
 import ParrillaPilotos from './ParrillaPilotos';
 import GuiaControles from '../controles/GuiaControles';
 import DialogoSeleccion from './DialogoSeleccion';
+import SeleccionModo from './SeleccionModo';
+import CalendarioSeleccion from './CalendarioSeleccion';
+import PuntuacionCampeonato from '../campeonato/PuntuacionCampeonato';
+import { sortearCalendario, TOTAL_GP, type ModoJuego } from '../../utilidades/campeonato/temporada';
 import '../../estilos/menuSeleccion.css';
+import '../../estilos/campeonato.css';
 
-const PASOS = ['Piloto', 'Escudería', 'Circuito', 'Carrera'] as const;
-type Paso = 0 | 1 | 2 | 3;
-type Ventana = 'pilotos' | 'sectores' | 'instrucciones';
+type Paso = 0 | 1 | 2 | 3 | 4;
+type Ventana = 'pilotos' | 'sectores' | 'instrucciones' | 'puntuacion';
 const CIRCUITOS = CATALOGO_CIRCUITOS;
 const nivelClase = (nivel: Equipo['nivel']) => nivel === 'Puntero' ? 'nivel-puntero' : nivel === 'Media parrilla' ? 'nivel-medio' : 'nivel-desarrollo';
 const opcion = (activa: boolean) => 'seleccion-opcion' + (activa ? ' opcion-activa' : '');
 
-export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenzar }: { inicial?: ConfiguracionPartida; comenzar: (c: ConfiguracionPartida) => void }) {
- const [c, setC] = useState(inicial);
- const [paso, setPaso] = useState<Paso>(0);
+export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, modoInicial = 'simple', regresoCircuitos = false, comenzar }: { inicial?: ConfiguracionPartida; modoInicial?:ModoJuego; regresoCircuitos?:boolean; comenzar: (c: ConfiguracionPartida, calendario?:readonly IdEscenario[]) => void }) {
+ const [c, setC] = useState(()=>({...inicial, vueltas:modoInicial==='campeonato'?1:inicial.vueltas}));
+ const [modo,setModo] = useState<ModoJuego>(modoInicial);
+ const [calendario,setCalendario] = useState(sortearCalendario);
+ const campeonato = modo==='campeonato';
+ const PASOS = ['Modo','Piloto','Escudería',campeonato?'Calendario':'Circuito','Carrera'] as const;
+ const distanciaTemporada = calendario.reduce((s,id)=>s+ESCENARIOS[id].longitud,0)*c.vueltas/100000;
+ const entradaRapida=regresoCircuitos&&modoInicial==='simple'&&nombrePilotoValido(inicial.nombrePiloto);
+ const [paso, setPaso] = useState<Paso>(entradaRapida?3:0);
  const [errorNombre, setErrorNombre] = useState(false);
  const [ventana, setVentana] = useState<Ventana | null>(null);
  const nombreRef = useRef<HTMLInputElement>(null);
  const tituloRef = useRef<HTMLHeadingElement>(null);
- const pasoAnterior = useRef<Paso>(0);
+ const pasoAnterior = useRef<Paso | null>(entradaRapida?null:0);
  const nombreNormalizado = normalizarNombrePiloto(c.nombrePiloto);
  const valida = nombrePilotoValido(c.nombrePiloto);
  const previa = useMemo(() => crearParrillaPilotos(c.equipo, nombrePilotoValido(c.nombrePiloto) ? normalizarNombrePiloto(c.nombrePiloto) : ''), [c.equipo, c.nombrePiloto]);
  const seleccionado = previa.find(p => p.perfil.tipo === 'jugador')!;
  const companero = previa.find(p => p.equipoId === seleccionado.equipoId && p.perfil.tipo === 'ia')!;
  const equipo = EQUIPOS[c.equipo] ?? EQUIPOS[0];
- const escenario = ESCENARIOS[c.circuito];
- const oficial = !!escenario.oficial;
+ const escenario = ESCENARIOS[campeonato?calendario[0]:c.circuito];
+ const oficial = campeonato?calendario.every(id=>!!ESCENARIOS[id].oficial):!!escenario.oficial;
  const nombreVisible = valida ? nombreNormalizado : 'Tu nombre';
  const distancia = (escenario.longitud / 100000).toFixed(2);
- const reparacion = oficial ? 'Solo pits' : cantidadComodines(escenario) + ' comodines';
+ const reparacion = campeonato ? 'Según circuito' : oficial ? 'Solo pits' : cantidadComodines(escenario) + ' comodines';
 
  useEffect(() => {
   if (pasoAnterior.current !== paso) {
    pasoAnterior.current = paso;
    window.scrollTo(0, 0);
-   if (paso === 0 && errorNombre) nombreRef.current?.focus();
+   if (paso === 1 && errorNombre) nombreRef.current?.focus();
    else tituloRef.current?.focus({ preventScroll: true });
   }
  }, [paso, errorNombre]);
 
  function cambiar<K extends keyof ConfiguracionPartida>(k: K, v: ConfiguracionPartida[K]) { setC(a => ({ ...a, [k]: v })); }
  function irA(p: Paso) {
-  if (p > 0 && !valida) {
-   setErrorNombre(true); setPaso(0); nombreRef.current?.focus(); return;
+  if (p > 1 && !valida) {
+   setErrorNombre(true); setPaso(1); nombreRef.current?.focus(); return;
   }
   setErrorNombre(false); setPaso(p);
  }
  function enviar(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
-  if (!valida) { setErrorNombre(true); setPaso(0); nombreRef.current?.focus(); return; }
-  if (paso < 3) { irA((paso + 1) as Paso); return; }
-  comenzar({ ...c, nombrePiloto: nombreNormalizado });
+  if (paso===0) { irA(entradaRapida&&valida?3:1); return; }
+  if (!valida) { setErrorNombre(true); setPaso(1); nombreRef.current?.focus(); return; }
+  if (paso < 4) { irA((paso + 1) as Paso); return; }
+  comenzar({ ...c, circuito:campeonato?calendario[0]:c.circuito, nombrePiloto: nombreNormalizado }, campeonato?calendario:undefined);
+ }
+ function cambiarModo(nuevo:ModoJuego) {
+  if(nuevo===modo)return;
+  setModo(nuevo);
+  setC(a=>({...a,vueltas:nuevo==='campeonato'?1:CONFIGURACION_INICIAL.vueltas}));
+  if(nuevo==='campeonato')setCalendario(sortearCalendario());
  }
  function restablecerAjustes() {
-  setC(a => ({ ...CONFIGURACION_INICIAL, equipo: a.equipo, circuito: a.circuito, nombrePiloto: a.nombrePiloto }));
+  setC(a => ({ ...CONFIGURACION_INICIAL, vueltas:campeonato?1:CONFIGURACION_INICIAL.vueltas, equipo: a.equipo, circuito: a.circuito, nombrePiloto: a.nombrePiloto }));
  }
  function encabezado(titulo: string, descripcion: string, accion?: React.ReactNode) {
   return <div className="seleccion-titulo">
@@ -78,6 +95,7 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
    <span className="seleccion-marca" aria-label={APLICACION.nombre}>CAMILUS <em>GP</em></span>
    <div className="seleccion-cabecera-acciones">
     <span className="seleccion-version">v{APLICACION.version}</span>
+    <button type="button" className="seleccion-boton seleccion-ayuda puntuacion-menu" onClick={()=>setVentana('puntuacion')} aria-label="Puntuación"><Trophy size={16} aria-hidden="true"/><span>Puntuación</span></button>
     <button type="button" className="seleccion-boton seleccion-ayuda" onClick={() => setVentana('instrucciones')}><CircleHelp size={18} aria-hidden="true"/> Instrucciones</button>
    </div>
   </header>
@@ -90,6 +108,10 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
 
   <section className="seleccion-pantalla" aria-label={PASOS[paso]}>
    {paso === 0 && <>
+    {encabezado('Elige tu modo de juego','Una carrera a tu ritmo o una temporada corta para luchar por dos títulos.')}
+    <SeleccionModo modo={modo} cambiar={cambiarModo}/>
+   </>}
+   {paso === 1 && <>
     {encabezado('Registra tu piloto', 'Tu nombre aparecerá en la parrilla, la clasificación y el podio.')}
     <div className="seleccion-registro-grid">
      <div className="seleccion-panel seleccion-campo">
@@ -116,7 +138,7 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
     </div>
    </>}
 
-   {paso === 1 && <>
+   {paso === 2 && <>
     {encabezado('Elige tu escudería', 'Compara los equipos y revisa el rendimiento del monoplaza que prefieras.',
      <button type="button" className="seleccion-enlace" onClick={() => setVentana('pilotos')}><UsersRound size={17} aria-hidden="true"/> Ver parrilla de pilotos</button>)}
     <div className="seleccion-garaje">
@@ -144,8 +166,9 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
     </div>
    </>}
 
-   {paso === 2 && <>
-    {encabezado('Elige tu circuito', 'Ocho destinos ordenados de menor a mayor dificultad estimada.')}
+   {paso === 3 && !campeonato && <>
+    {encabezado('Elige tu circuito', 'Carrera simple · '+nombreVisible+' · '+equipo.nombre,
+      <button type="button" className="seleccion-boton cambiar-modo-pistas" onClick={()=>irA(0)}><Shuffle size={17} aria-hidden="true"/> Cambiar modo</button>)}
     <div className="seleccion-circuitos" aria-label="Circuitos disponibles">
      {CIRCUITOS.map(({id, nivel}) => {
       const e = ESCENARIOS[id]; const elegido = c.circuito === id;
@@ -162,12 +185,17 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
     </div>
    </>}
 
-   {paso === 3 && <>
-    {encabezado('Configura la carrera', 'Ajusta las condiciones y confirma tu parrilla de salida.')}
+   {paso === 3 && campeonato && <>
+    {encabezado('Tu calendario de campeonato','Cuatro circuitos distintos, sorteados entre los ocho disponibles.',
+      <button type="button" className="seleccion-boton sortear-calendario" onClick={()=>setCalendario(sortearCalendario())}><Shuffle size={16} aria-hidden="true"/> Sortear de nuevo</button>)}
+    <CalendarioSeleccion calendario={calendario} vueltas={c.vueltas} cambiarVueltas={n=>cambiar('vueltas',n)} piloto={seleccionado}/>
+   </>}
+   {paso === 4 && <>
+    {encabezado(campeonato?'Configura el campeonato':'Configura la carrera', campeonato?'Los ajustes se aplicarán a los cuatro Grandes Premios.':'Ajusta las condiciones y confirma tu parrilla de salida.')}
     <div className="seleccion-configuracion">
      <div className="seleccion-panel seleccion-ajustes">
-      <fieldset className="seleccion-ajuste ajuste-completo"><legend>Vueltas</legend><div className="seleccion-opciones">
-       {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <button type="button" key={n} aria-pressed={c.vueltas === n} className={opcion(c.vueltas === n)} onClick={() => cambiar('vueltas', n)}>{n}</button>)}
+      <fieldset className="seleccion-ajuste ajuste-completo"><legend>{campeonato?'Vueltas por GP':'Vueltas'}</legend><div className="seleccion-opciones">
+       {(campeonato?[1,2,3,5]:Array.from({ length: 10 }, (_, i) => i + 1)).map(n => <button type="button" key={n} aria-pressed={c.vueltas === n} className={opcion(c.vueltas === n)} onClick={() => cambiar('vueltas', n)}>{n}</button>)}
       </div></fieldset>
       {oficial ? <div className="seleccion-oficial ajuste-completo"><strong>Circuito de competición</strong><p>Sin obstáculos urbanos. Reparación exclusivamente en pits.</p></div> : <>
        <fieldset className="seleccion-ajuste ajuste-completo"><legend>Dificultad</legend><div className="seleccion-opciones">
@@ -175,7 +203,7 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
        </div></fieldset>
        <div className="seleccion-ajuste ajuste-completo"><label htmlFor="penalizaciones-seleccion">Penalizaciones permitidas <span>{c.penalizaciones}</span></label>
         <input id="penalizaciones-seleccion" type="range" min={1} max={Math.max(10, CONFIGURACION_INICIAL.penalizaciones)} value={c.penalizaciones} onChange={e => cambiar('penalizaciones', Number(e.target.value))}/>
-        <small>La dificultad no modifica la IA.</small></div>
+        <small>{campeonato?'Las penalizaciones solo se aplican en circuitos callejeros. La dificultad no modifica la IA.':'La dificultad no modifica la IA.'}</small></div>
       </>}
       <fieldset className="seleccion-ajuste"><legend>Calidad gráfica</legend><div className="seleccion-opciones">
        {(['bajo', 'medio', 'alto'] as const).map((g, i) => <button type="button" key={g} aria-pressed={c.graficos === g} className={opcion(c.graficos === g)} onClick={() => cambiar('graficos', g)}>{['Baja', 'Media', 'Alta'][i]}</button>)}
@@ -187,9 +215,10 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
       <div className="ajuste-completo"><button type="button" className="seleccion-enlace" onClick={restablecerAjustes}><RotateCcw size={15} aria-hidden="true"/> Restablecer ajustes</button></div>
      </div>
      <aside className="seleccion-panel seleccion-resumen">
-      <h2>Resumen de salida</h2><MapaCircuito vista={escenario.vistaCircuito} nombre={escenario.nombre} mostrarLeyenda={false}/>
+      <h2>{campeonato?'Resumen de campeonato':'Resumen de salida'}</h2>
+      {campeonato?<div className="resumen-calendario">{calendario.map((id,i)=><div key={id}><span>GP {i+1}</span><strong>{ESCENARIOS[id].nombre}</strong></div>)}</div>:<MapaCircuito vista={escenario.vistaCircuito} nombre={escenario.nombre} mostrarLeyenda={false}/>}
       <dl>
-       {([['Piloto', nombreVisible + ' · #' + seleccionado.id], ['Escudería', equipo.nombre], ['Circuito', escenario.nombre], ['Distancia total', (escenario.longitud * c.vueltas / 100000).toFixed(2) + ' km'], ['Participantes', TOTAL_PARTICIPANTES + ' pilotos'], ['Reparación', reparacion]] as const).map(([label, valor]) => <div key={label}><dt>{label}</dt><dd>{valor}</dd></div>)}
+       {([['Piloto', nombreVisible + ' · #' + seleccionado.id], ['Escudería', equipo.nombre], [campeonato?'Formato':'Circuito', campeonato?TOTAL_GP+' Grandes Premios':escenario.nombre], ['Distancia total', (campeonato?distanciaTemporada:escenario.longitud*c.vueltas/100000).toFixed(2) + ' km'], ['Participantes', TOTAL_PARTICIPANTES + ' pilotos'], ['Reparación', reparacion]] as const).map(([label, valor]) => <div key={label}><dt>{label}</dt><dd>{valor}</dd></div>)}
       </dl>
      </aside>
     </div>
@@ -198,16 +227,16 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, comenza
 
   <div className="seleccion-navegacion">
    <div className="seleccion-navegacion-resumen" aria-live="polite">
-    {paso === 0 ? <>Tu inscripción · <strong>{nombreVisible}</strong></> : paso === 1 ? <><strong>{nombreVisible}</strong> · {equipo.nombre}</> : paso === 2 ? <><strong>{nombreVisible}</strong> · {equipo.nombre} · {escenario.nombre}</> : <><strong>{escenario.nombre}</strong> · {c.vueltas} {c.vueltas === 1 ? 'vuelta' : 'vueltas'} · {TOTAL_PARTICIPANTES} pilotos</>}
+    {paso===0? <strong>{campeonato?'Campeonato · 4 Grandes Premios':'Carrera simple · 1 Gran Premio'}</strong>:paso===1?<>Tu inscripción · <strong>{nombreVisible}</strong></>:paso===2?<><strong>{nombreVisible}</strong> · {equipo.nombre}</>:campeonato?<><strong>{TOTAL_GP} Grandes Premios</strong> · {c.vueltas} {c.vueltas===1?'vuelta':'vueltas'} por GP · {TOTAL_PARTICIPANTES} pilotos</>:<><strong>{escenario.nombre}</strong> · {c.vueltas} {c.vueltas===1?'vuelta':'vueltas'} · {TOTAL_PARTICIPANTES} pilotos</>}
    </div>
    <div className="seleccion-navegacion-acciones">
     {paso > 0 && <button type="button" className="seleccion-boton" onClick={() => irA((paso - 1) as Paso)}><ArrowLeft size={17} aria-hidden="true"/> Atrás</button>}
-    <button type="submit" className="seleccion-principal">{paso === 3 ? 'Preparar carrera' : 'Continuar'} <ArrowRight size={18} aria-hidden="true"/></button>
+    <button type="submit" className="seleccion-principal">{paso===4?(campeonato?'Iniciar campeonato':'Preparar carrera'):'Continuar'} <ArrowRight size={18} aria-hidden="true"/></button>
    </div>
   </div>
 
-  {ventana && <DialogoSeleccion titulo={ventana === 'pilotos' ? 'Parrilla de ' + TOTAL_PARTICIPANTES + ' pilotos' : ventana === 'sectores' ? escenario.nombre : 'Instrucciones de conducción'} cerrar={() => setVentana(null)}>
-   {ventana === 'pilotos' ? <ParrillaPilotos pilotos={previa}/> : ventana === 'sectores' ? <><MapaCircuito vista={escenario.vistaCircuito} nombre={escenario.nombre}/><p className="seleccion-modal-nota">{escenario.vistaCircuito.ubicacion} · {distancia} km · {escenario.vistaCircuito.tipo}</p></> : <GuiaControles oficial={oficial}/>}
+  {ventana && <DialogoSeleccion titulo={ventana === 'pilotos' ? 'Parrilla de ' + TOTAL_PARTICIPANTES + ' pilotos' : ventana === 'sectores' ? escenario.nombre : ventana==='puntuacion'?'Puntuación de cada Gran Premio':'Instrucciones de conducción'} cerrar={() => setVentana(null)}>
+   {ventana === 'pilotos' ? <ParrillaPilotos pilotos={previa}/> : ventana === 'sectores' ? <><MapaCircuito vista={escenario.vistaCircuito} nombre={escenario.nombre}/><p className="seleccion-modal-nota">{escenario.vistaCircuito.ubicacion} · {distancia} km · {escenario.vistaCircuito.tipo}</p></> : ventana==='puntuacion'?<PuntuacionCampeonato/>:<GuiaControles oficial={oficial}/>}
   </DialogoSeleccion>}
  </form>;
 }

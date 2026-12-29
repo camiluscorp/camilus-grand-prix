@@ -2,16 +2,97 @@ import { useState, useEffect } from 'react';
 import PiePagina from './componentes/interfaz/PiePagina';
 import PantallaCarrera from './componentes/carrera/PantallaCarrera';
 import MenuPrincipal from './componentes/menu/MenuPrincipal';
+import ClasificacionCampeonato from './componentes/campeonato/ClasificacionCampeonato';
+import CalendarioCampeonato from './componentes/campeonato/CalendarioCampeonato';
 import { aplicarConfiguracion, CONFIGURACION_INICIAL } from './constantes/configuracionPartida';
 import type { ConfiguracionPartida } from './constantes/configuracionPartida';
-import {cargarNombrePiloto,guardarNombrePiloto} from './utilidades/nombrePiloto';
-export default function App() {
- const [config, setConfig] = useState(()=>({...CONFIGURACION_INICIAL,nombrePiloto:cargarNombrePiloto()}));
- const [enCarrera, setEnCarrera] = useState(false);
- function comenzar(c: ConfiguracionPartida) { aplicarConfiguracion(c); guardarNombrePiloto(c.nombrePiloto); setConfig(c); setEnCarrera(true); }
- function volver() { if(window.confirm('¿Volver al menú? Se perderá la carrera actual.')) setEnCarrera(false); }
- useEffect(()=>{window.scrollTo(0,0);},[enCarrera]);
- return <div className={`app-gp flex min-h-screen flex-col bg-slate-900 ${enCarrera?'app-en-carrera':'app-en-menu'}`}>
+import type { EstadisticasCarrera } from './modelos/Carrera';
+import type { IdEscenario } from './escenarios/escenarioActivo';
+import { cargarNombrePiloto, guardarNombrePiloto } from './utilidades/nombrePiloto';
+import { crearCampeonato, registrarGP, registrarAbandonoGP, TOTAL_GP, type Campeonato, type ModoJuego } from './utilidades/campeonato/temporada';
 
- <main className="contenido-app mx-auto w-full max-w-6xl flex-1 px-4 py-6">{enCarrera ? <PantallaCarrera volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volver}/> : <MenuPrincipal inicial={config} comenzar={comenzar}/>}</main><PiePagina/></div>;
+type Sesion =
+ | {vista:'menu'; regresoCircuitos?:boolean}
+ | {vista:'carrera'; campeonato:Campeonato|null}
+ | {vista:'clasificacion'; campeonato:Campeonato}
+ | {vista:'calendario'; campeonato:Campeonato};
+
+export default function App() {
+ const [config,setConfig]=useState(()=>({...CONFIGURACION_INICIAL,nombrePiloto:cargarNombrePiloto()}));
+ const [modo,setModo]=useState<ModoJuego>('simple');
+ const [sesion,setSesion]=useState<Sesion>({vista:'menu'});
+ const enCarrera=sesion.vista==='carrera';
+
+ function comenzar(c:ConfiguracionPartida, calendario?:readonly IdEscenario[]) {
+  const campeonato=calendario?crearCampeonato(c,calendario):null;
+  const inicial=campeonato?{...campeonato.configuracion}:c;
+  aplicarConfiguracion(inicial);
+  guardarNombrePiloto(c.nombrePiloto);
+  setConfig(inicial);
+  setModo(campeonato?'campeonato':'simple');
+  setSesion({vista:'carrera',campeonato});
+ }
+
+ function volver() {
+  if(sesion.vista!=='clasificacion')return;
+  if(sesion.campeonato.resultados.length===TOTAL_GP)setSesion({vista:'menu'});
+  else setSesion({vista:'calendario',campeonato:sesion.campeonato});
+ }
+
+ function terminarTorneo() {
+  if(sesion.vista!=='calendario')return;
+  if(window.confirm('¿Finalizar el torneo? Se cerrará el campeonato actual y volverás al menú inicial.')) {
+   setSesion({vista:'menu'});
+  }
+ }
+
+ /** El regreso desde un GP guarda la fecha y nunca cancela todo el torneo. */
+ function volverDesdeCarrera(carrera:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>) {
+  if(sesion.vista!=='carrera')return;
+  const actual=sesion.campeonato;
+  if(actual){
+   if(!carrera.finalizada && !window.confirm('¿Abandonar este Gran Premio? Tu piloto no sumará puntos en esta fecha. Podrás continuar con las carreras restantes.'))return;
+   const registrar=carrera.finalizada?registrarGP:registrarAbandonoGP;
+   const registrado=registrar(actual,actual.resultados.length,config.circuito,carrera);
+   if(registrado===actual)return;
+   setConfig(c=>({...c,...audio}));
+   setSesion(s=>s===sesion?{vista:'calendario',campeonato:registrado}:s);
+   return;
+  }
+  if(!carrera.finalizada && !window.confirm('¿Volver a la selección de circuitos? Se perderá la carrera actual.'))return;
+  setConfig(c=>({...c,...audio}));
+  setSesion({vista:'menu',regresoCircuitos:true});
+ }
+
+ function finalizarGP(carrera:EstadisticasCarrera, audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>) {
+  if(sesion.vista!=='carrera'||!sesion.campeonato)return;
+  const actual=sesion.campeonato;
+  const indice=actual.resultados.length;
+  const registrado=registrarGP(actual,indice,config.circuito,carrera);
+  if(registrado===actual)return;
+  setConfig(c=>({...c,...audio}));
+  // La identidad de la sesión impide duplicar un resultado ante eventos repetidos.
+  setSesion(s=>s===sesion?{vista:carrera.descalificada?'calendario':'clasificacion',campeonato:registrado}:s);
+ }
+
+ function siguiente() {
+  if((sesion.vista!=='clasificacion'&&sesion.vista!=='calendario')||sesion.campeonato.resultados.length>=TOTAL_GP)return;
+  const campeonato=sesion.campeonato;
+  const siguienteConfig={...campeonato.configuracion,circuito:campeonato.calendario[campeonato.resultados.length],volumen:config.volumen,silencio:config.silencio};
+  // El motor previo ya está desmontado. Aplicar la pista y montar un motor limpio.
+  aplicarConfiguracion(siguienteConfig);
+  setConfig(siguienteConfig);
+  setSesion({vista:'carrera',campeonato});
+ }
+
+ useEffect(()=>{window.scrollTo(0,0);},[sesion.vista]);
+ return <div className={`app-gp flex min-h-screen flex-col bg-slate-900 ${enCarrera?'app-en-carrera':'app-en-menu'}`}>
+  <main className="contenido-app mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+   {sesion.vista==='carrera'?<PantallaCarrera key={sesion.campeonato?'gp-'+sesion.campeonato.resultados.length:'simple'} volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volverDesdeCarrera}
+    campeonato={sesion.campeonato?{numero:sesion.campeonato.resultados.length+1,total:TOTAL_GP,onFinalizar:finalizarGP}:undefined}/>:
+    sesion.vista==='clasificacion'?<ClasificacionCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onVolver={volver}/>:
+     sesion.vista==='calendario'?<CalendarioCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onClasificacion={()=>setSesion({vista:'clasificacion',campeonato:sesion.campeonato})} onFinalizar={terminarTorneo}/>:
+     <MenuPrincipal inicial={config} modoInicial={modo} regresoCircuitos={sesion.regresoCircuitos} comenzar={comenzar}/>}
+  </main><PiePagina/>
+ </div>;
 }
