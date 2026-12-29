@@ -115,24 +115,25 @@ def probar_torneo(page):
     expect(page.get_by_role('heading',name='Elige tu modo de juego')).to_be_visible()
     print('Torneo: puntos conservados, DNF, DSQ, confirmar y cancelar fin de torneo OK',flush=True)
 
-with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-webgl'])
-    for movil,oficial in [(False,False),(True,True),(True,False),(False,True)]:
-        page=b.new_page(viewport={'width':390 if movil else 1200,'height':844 if movil else 850},is_mobile=movil,has_touch=movil,device_scale_factor=1)
-        errores=[]
-        page.on('pageerror',lambda e:errores.append(str(e)))
+if __name__=='__main__':
+    with sync_playwright() as p:
+        b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-webgl'])
+        for movil,oficial in [(False,False),(True,True),(True,False),(False,True)]:
+            page=b.new_page(viewport={'width':390 if movil else 1200,'height':844 if movil else 850},is_mobile=movil,has_touch=movil,device_scale_factor=1)
+            errores=[]
+            page.on('pageerror',lambda e:errores.append(str(e)))
+            page.route('**/src/motor/actualizacion.ts*',puente)
+            iniciar_menu(page,circuito='Ambato Oval GP' if oficial else 'Riobamba Street GP')
+            reparar_secreto(page,movil,oficial)
+            if movil:
+                meta(page)
+                expect(page.locator('.aviso-meta')).to_be_visible()
+                a=centro(page.locator('.aviso-meta'));v=centro(page.locator('.vista-pista'))
+                assert abs(a[0]-v[0])<3 and abs(a[1]-v[1])<3,(a,v)
+                print('Aviso de meta centrado en móvil',flush=True)
+            assert not errores,errores
+            page.close()
+        page=b.new_page(viewport={'width':1200,'height':850})
         page.route('**/src/motor/actualizacion.ts*',puente)
-        iniciar_menu(page,circuito='Ambato Oval GP' if oficial else 'Riobamba Street GP')
-        reparar_secreto(page,movil,oficial)
-        if movil:
-            meta(page)
-            expect(page.locator('.aviso-meta')).to_be_visible()
-            a=centro(page.locator('.aviso-meta'));v=centro(page.locator('.vista-pista'))
-            assert abs(a[0]-v[0])<3 and abs(a[1]-v[1])<3,(a,v)
-            print('Aviso de meta centrado en móvil',flush=True)
-        assert not errores,errores
-        page.close()
-    page=b.new_page(viewport={'width':1200,'height':850})
-    page.route('**/src/motor/actualizacion.ts*',puente)
-    probar_torneo(page)
-    b.close()
+        probar_torneo(page)
+        b.close()

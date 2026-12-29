@@ -83,7 +83,6 @@ canvas {
  .estado-movil {flex:1;justify-content:flex-start;gap:4px 12px;}
  .acciones-movil {flex-shrink:0;}
  .zona-conduccion {min-height:calc(100vh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;padding:0 81px max(6px,env(safe-area-inset-bottom));}
- .vista-pista {width:min(100%,calc((100vh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));width:min(100%,calc((100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));}
  .controles-conduccion {position:absolute;inset:0;pointer-events:none;background:transparent;border:0;padding:0;}
  .grupo-direccion,.grupo-pedales {position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;width:74px;pointer-events:auto;}
  .grupo-direccion {left:3px;} .grupo-pedales {right:3px;}
@@ -208,7 +207,6 @@ canvas {
 }
 @media (orientation:landscape) and (max-height:600px) and (any-pointer:coarse), (orientation:landscape) and (max-height:450px) and (max-width:640px) {
  .zona-conduccion {min-height:calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
- .vista-pista {width:min(100%,calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));}
 }
 
 /* Catálogo multipista: alineación de tarjetas con leyendas de distinta longitud. */
@@ -218,8 +216,7 @@ canvas {
 .tarjeta-circuito > div:last-child {width:100%;}
 
 .acciones-movil .accion-pits {background:#155e75;color:#e0f2fe;flex:1;}
-.aviso-pits {pointer-events:none;max-width:75%;z-index:3;}
-@media (max-width:640px){.acciones-movil .accion-pits{padding:5px 7px;}.aviso-pits{font-size:10px;line-height:1.25;padding:5px 8px;}}
+@media (max-width:640px){.acciones-movil .accion-pits{padding:5px 7px;}}
 
 /* 2.13.0 · Ceremonia de premiación compartida; sin ocupar el HUD de conducción. */
 .dialogo-podio {
@@ -488,7 +485,7 @@ canvas {
 .hud-luces .encendida i {background:#ff414d;box-shadow:0 0 5px #ff414d;}
 .hud-semaforo small {font-weight:700;}
 .hud-dialogo-carrera {z-index:20;}
-.aviso-estado-hud,.vista-pista .aviso-pits {z-index:10;}
+.aviso-estado-hud {z-index:10;}
 /* En vistas pequeñas se deja despejado el horizonte: estado a la izquierda,
    mapa a la derecha, semáforo de salida visible en la franja táctil. */
 @media (max-width:900px),(any-pointer:coarse) {
@@ -508,7 +505,7 @@ canvas {
   .hud-segmentos i {height:5px;border-radius:1px;}
   .hud-panel small {font-size:9px;}
   .hud-semaforo {top:5px;left:50%;right:auto;transform:translateX(-50%);}
-  .vista-pista .aviso-carrera,.vista-pista .aviso-estado-hud,.vista-pista .aviso-pits {
+  .vista-pista .aviso-carrera,.vista-pista .aviso-estado-hud {
     top:auto;bottom:6px;left:50%;transform:translateX(-50%);max-width:55%;width:max-content;
   }
   .vista-pista .aviso-carrera {gap:5px;padding:5px 7px;border-radius:6px;}
@@ -520,7 +517,7 @@ canvas {
 }
 @media (any-pointer:coarse),(max-width:640px) {
   .hud-acciones-escritorio,.hud-semaforo {display:none;}
-  .vista-pista .aviso-estado-hud,.vista-pista .aviso-pits {padding:5px 7px;font-size:10px;white-space:normal;text-align:center;}
+  .vista-pista .aviso-estado-hud {padding:5px 7px;font-size:10px;white-space:normal;text-align:center;}
   .vista-pista .aviso-estado-hud svg {width:14px;height:14px;flex:none;}
   .vista-pista .aviso-estado-hud .whitespace-nowrap {white-space:normal;}
   .hud-carrera .hud-info-pits {font-size:9px;line-height:1.1;margin-top:3px;}
@@ -545,17 +542,76 @@ canvas {
 .hud-mapa-interactivo {width:100%;flex:none;display:block;border:0;padding:0;background:transparent;border-radius:6px;pointer-events:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-touch-callout:none;}
 .hud-mapa-interactivo .hud-minimapa {width:100%;pointer-events:none;}
 .hud-mapa-interactivo:focus-visible {outline:2px solid #9ddcff;outline-offset:2px;}
-.aviso-integridad {position:absolute;z-index:11;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:52%;width:max-content;border:1px solid #ff7676;border-radius:8px;background:#341319f5;color:#fff1f1;box-shadow:0 3px 14px #0009;padding:9px 14px;pointer-events:none;line-height:1.2;}
-.aviso-integridad svg {flex:none;width:21px;height:21px;color:#ff9c91;}
-.aviso-integridad strong {display:block;font-weight:800;font-size:14px;}
+@media (max-width:900px),(any-pointer:coarse) {
+  .hud-mapa-interactivo {width:clamp(90px,29cqw,128px);}
+}
+
+/* 2.18.3 · Alineación sin translate/transform (incluido Safari).
+   La capa de meta abarca exactamente la imagen del circuito. */
+.marco-vista-pista {position:relative;width:100%;min-width:0;}
+.marco-vista-pista .vista-pista {width:100%;}
+.aviso-meta-capa {
+  position:absolute;inset:0;z-index:10;display:flex;
+  align-items:flex-start;justify-content:center;padding:16px 8px 0;pointer-events:none;
+}
+.aviso-meta {
+  display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);
+  padding:10px 16px;border:1px solid #34d39966;border-radius:8px;
+  background:#020617eb;color:#fff;box-shadow:0 4px 14px #0007;line-height:1.25;
+}
+.aviso-meta svg {width:19px;height:19px;flex:none;color:#34d399;}
+.aviso-meta strong {display:block;font-size:14px;font-weight:750;}
+.aviso-meta small {display:block;margin-top:3px;font-size:12px;color:#cbd5e1;}
+
+/* En escritorio se conserva la ubicación original sobre la imagen.
+   En móvil la franja dedicada queda fuera del canvas, sin ocultar la pista. */
+.avisos-servicio {
+  position:absolute;inset:0;z-index:11;pointer-events:none;
+  display:flex;justify-content:center;align-items:flex-end;padding:14px;
+}
+.aviso-integridad,.aviso-pits {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  max-width:52%;width:max-content;border:1px solid #ff7676;border-radius:8px;
+  background:#341319f5;color:#fff1f1;box-shadow:0 3px 14px #0009;
+  padding:9px 14px;line-height:1.2;pointer-events:none;
+}
+.aviso-integridad svg,.aviso-pits svg {flex:none;width:21px;height:21px;color:#ff9c91;}
+.aviso-integridad strong,.aviso-pits strong {display:block;font-weight:800;font-size:14px;}
 .aviso-integridad small {display:block;margin-top:3px;font-size:11px;color:#fed4c5;}
 .aviso-restauracion {background:#0d3025f5;border-color:#4cdb9f;color:#e1fff1;}
 .aviso-restauracion svg,.aviso-restauracion small {color:#8bf2bf;}
+.aviso-pits {align-self:flex-start;background:#091b2cf5;border-color:#63c6ed;color:#d5f4ff;text-align:center;}
+.aviso-pits svg {color:#7dd3fc;}
+
 @media (max-width:900px),(any-pointer:coarse) {
-  .hud-mapa-interactivo {width:clamp(90px,29cqw,128px);}
-  .vista-pista .aviso-meta {top:50%;bottom:auto;left:50%;transform:translate(-50%,-50%);translate:none;max-width:80%;text-align:center;}
-  .aviso-integridad {bottom:auto;top:58%;max-width:57%;transform:translate(-50%,-50%);gap:5px;padding:5px 8px;}
-  .aviso-integridad svg {width:15px;height:15px;}
-  .aviso-integridad strong {font-size:clamp(10px,2.9cqw,14px);}
-  .aviso-integridad small {font-size:clamp(9px,2.4cqw,11px);margin-top:1px;}
+  .aviso-meta-capa {align-items:center;padding:0;}
+  .aviso-meta {justify-content:center;max-width:calc(100% - 24px);padding:7px 10px;text-align:center;gap:6px;}
+  .aviso-meta svg {width:16px;height:16px;}
+  .aviso-meta strong {font-size:12px;}
+  .aviso-meta small {font-size:11px;margin-top:2px;}
+  /* Altura constante: las alertas no desplazan los pedales al aparecer. */
+  .avisos-servicio {
+    position:relative;inset:auto;z-index:auto;display:flex;align-items:center;
+    justify-content:center;height:32px;min-height:32px;padding:0 5px;
+    border-top:1px solid #334155;background:#0b1322;overflow:hidden;
+  }
+  .aviso-integridad,.aviso-pits {
+    align-self:stretch;max-width:100%;width:100%;border:0;border-radius:0;
+    background:transparent;box-shadow:none;padding:2px 4px;gap:6px;text-align:center;
+  }
+  .alerta-reparacion {color:#ffb4b2;background:#341319;}
+  .aviso-restauracion {color:#a5f3c9;background:#0d3025;}
+  .aviso-pits {color:#b5eaff;background:#091b2c;}
+  .aviso-integridad svg,.aviso-pits svg {width:15px;height:15px;}
+  .aviso-integridad>div {min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:6px;row-gap:0;}
+  .aviso-integridad strong,.aviso-pits strong {font-size:11px;line-height:1.15;}
+  .aviso-integridad small {font-size:10px;line-height:1.15;margin:0;}
+}
+@media (orientation:landscape) and (max-height:600px) and (any-pointer:coarse),
+       (orientation:landscape) and (max-height:450px) and (max-width:640px) {
+  /* Reservar la franja en horizontal sin recortar el lienzo ni los botones. */
+  .marco-vista-pista {
+    width:min(100%,calc((100vh - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));
+    width:min(100%,calc((100dvh - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*16/9));
+  }
 }
