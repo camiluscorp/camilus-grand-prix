@@ -1,0 +1,74 @@
+/* Ceremonia final: independiente del podio de cada GP. */
+.dialogo-campeones {
+ position:fixed;inset:0;margin:auto;width:min(900px,calc(100% - 24px));max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);
+ border:1px solid #796a49;border-radius:15px;background:#0a1220;color:#f1f5f9;box-shadow:0 24px 100px #000c;
+ padding:0;overflow:auto;overscroll-behavior:contain;
+}
+.dialogo-campeones::backdrop {background:#02050de8;backdrop-filter:blur(5px);}
+.premiacion-interior {overflow:hidden;background:linear-gradient(180deg,#131e30,#09111f 65%);border-radius:14px;}
+.premiacion-cabecera {padding:16px 12px 10px;text-align:center;position:relative;z-index:1;}
+.premiacion-marca {display:flex;align-items:center;justify-content:center;gap:7px;color:#aebbcf;font-size:11px;font-weight:800;letter-spacing:.075em;}
+.premiacion-marca svg,.premiacion-marca span {color:#f0ce82;flex:none;}
+.premiacion-cabecera h2 {margin:7px 0;font-size:clamp(26px,4vw,46px);line-height:1.06;font-weight:950;font-style:italic;letter-spacing:-.035em;text-transform:uppercase;text-shadow:0 0 26px #d9af5e24;}
+.premiacion-resultado {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px;color:#c4d1e3;font-size:14px;font-weight:650;overflow-wrap:anywhere;}
+.premiacion-resultado svg {flex:none;}
+.premiacion-escena {position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:2.14;min-height:180px;background:radial-gradient(ellipse at 50% 65%,#253e53 0%,#101d30 47%,#081121 90%);}
+.premiacion-luces {position:absolute;inset:0;background:conic-gradient(from 165deg at 18% -1%,transparent 0deg,#9fc8fc28 13deg,transparent 28deg),conic-gradient(from 167deg at 82% -1%,transparent 0deg,#f8dba922 15deg,transparent 34deg);pointer-events:none;}
+.premiacion-pirotecnia,.premiacion-personajes {position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;}
+.premiacion-pirotecnia {z-index:1;}
+.premiacion-personajes {z-index:2;}
+.premiacion-fase {position:absolute;z-index:3;top:8px;left:0;right:0;margin:auto;width:max-content;max-width:calc(100% - 12px);padding:5px 10px;border-radius:20px;background:#0b1427c7;border:1px solid #f2d38b66;color:#ffeac0;font-size:11px;line-height:1.15;font-weight:750;text-align:center;pointer-events:none;}
+.premiacion-placas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 12px 12px;align-items:stretch;}
+.premiacion-placa {--metal:#afc2d7;min-width:0;border:1px solid #526174;border-top:3px solid var(--metal);padding:8px 9px;border-radius:8px;background:#111d2d;display:flex;flex-direction:column;gap:5px;}
+.premiacion-metal-1 {--metal:#f5d48a;}
+.premiacion-metal-2 {--metal:#dce6f5;}
+.premiacion-metal-3 {--metal:#d79a70;}
+.premiacion-jugador {box-shadow:0 0 18px color-mix(in srgb,var(--metal) 24%,transparent);background:linear-gradient(145deg,#243044,#152236 68%);border-color:var(--metal);}
+.premiacion-metal {display:flex;align-items:center;justify-content:center;gap:4px;color:var(--metal);font-size:13px;text-transform:uppercase;white-space:nowrap;}
+.premiacion-metal svg {flex:none;}
+.premiacion-piloto {border-left:3px solid;padding-left:7px;min-width:0;overflow-wrap:anywhere;}
+.premiacion-nombre {font-size:13px;font-weight:850;color:#f1f5f9;line-height:1.2;}
+.premiacion-piloto small {display:block;font-size:11px;color:#aebdd1;line-height:1.2;margin-top:3px;}
+.premiacion-piloto b {display:block;font-size:18px;color:var(--metal);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px;}
+.premiacion-tu {font-size:9px;display:inline-block;margin-left:4px;vertical-align:middle;background:var(--metal);color:#0f172a;border-radius:3px;padding:1px 3px;font-weight:900;}
+.premiacion-sin-puesto {color:#9baabe;text-align:center;line-height:1.3;font-size:11px;}
+.premiacion-pie {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #2c3c52;padding:10px 12px;}
+.premiacion-pie p {font-size:12px;color:#a9b7c9;line-height:1.25;}
+.premiacion-pie button {min-height:44px;}
+.premiacion-cuenta {height:3px;background:#29354a;}
+.premiacion-cuenta>div {height:100%;background:linear-gradient(90deg,#9d7023,#f8d482);transform-origin:left;animation:podio-cuenta linear forwards;}
+@media(max-width:640px) {
+ .dialogo-campeones {width:calc(100% - 12px);border-radius:12px;}
+ .premiacion-cabecera {padding:12px 6px 8px;}
+ .premiacion-marca {font-size:9px;letter-spacing:.035em;gap:4px;}
+ .premiacion-cabecera h2 {font-size:clamp(22px,6.2vw,32px);}
+ .premiacion-resultado {font-size:12px;gap:4px;}
+ .premiacion-escena {aspect-ratio:1.28;min-height:180px;}
+ .premiacion-placas {padding:0 5px 8px;gap:4px;}
+ .premiacion-placa {padding:5px 4px;gap:4px;}
+ .premiacion-metal {font-size:10px;gap:2px;}
+ .premiacion-metal svg {width:13px;height:13px;}
+ .premiacion-piloto {padding-left:4px;border-left-width:2px;}
+ .premiacion-nombre {font-size:11px;}
+ .premiacion-piloto small {font-size:9px;}
+ .premiacion-piloto b {font-size:14px;}
+ .premiacion-fase {font-size:10px;padding:4px 8px;top:5px;}
+ .premiacion-pie {padding:8px 6px;}
+ .premiacion-pie p {font-size:10px;}
+ .premiacion-pie button {font-size:11px;padding:7px;min-height:40px;}
+}
+@media(orientation:landscape) and (max-height:550px) {
+ .dialogo-campeones {width:min(690px,calc(100% - 12px));max-height:calc(100dvh - 10px);}
+ .premiacion-cabecera {padding:5px 8px 4px;}
+ .premiacion-cabecera h2 {font-size:24px;margin:3px 0;}
+ .premiacion-marca,.premiacion-resultado {font-size:10px;}
+ .premiacion-escena {aspect-ratio:unset;height:clamp(112px,calc(100dvh - 182px),235px);min-height:0;}
+ .premiacion-placas {padding:0 6px 4px;gap:4px;}
+ .premiacion-placa {padding:3px 6px;gap:2px;}
+ .premiacion-metal,.premiacion-nombre {font-size:10px;}
+ .premiacion-piloto small {font-size:9px;margin-top:1px;}
+ .premiacion-piloto b {font-size:13px;margin-top:1px;}
+ .premiacion-pie {padding:4px 8px;}
+ .premiacion-pie button {min-height:34px;font-size:11px;}
+}
+@media(prefers-reduced-motion:reduce){.premiacion-cuenta>div {animation:none;}}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, Check, Flag, Trophy } from 'lucide-react';
 import { APLICACION } from '../../constantes/aplicacion';
 import { ESCENARIOS } from '../../escenarios/escenarioActivo';
@@ -6,7 +6,8 @@ import { clasificarCampeonato, etiquetaResultadoGP, TOTAL_GP, type Campeonato, t
 import DialogoSeleccion from '../menu/DialogoSeleccion';
 import MonoplazaGaraje from '../menu/MonoplazaGaraje';
 import PuntuacionCampeonato from './PuntuacionCampeonato';
-import { animarFuegos } from '../carrera/podio/fuegosArtificiales';
+import PodioCampeonato from './PodioCampeonato';
+import {obtenerPodioCampeonato} from '../../utilidades/campeonato/podio';
 import { formatearTiempo } from '../../utilidades/cronometro';
 import '../../estilos/menuSeleccion.css';
 import '../../estilos/campeonato.css';
@@ -40,21 +41,8 @@ function DetalleGP({resultado}:{resultado:ResultadoGP}) {
  </>;
 }
 
-function CelebracionCampeonato() {
- const canvas=useRef<HTMLCanvasElement>(null);
- useEffect(()=>{
-  if(!canvas.current)return;
-  const reducir=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const parar=animarFuegos(canvas.current,reducir);
-  const elemento=canvas.current;
-  const timer=window.setTimeout(()=>{parar();elemento.hidden=true;},7000);
-  return ()=>{window.clearTimeout(timer);parar();elemento.hidden=false;};
- },[]);
- return <canvas className="campeonato-fuegos" ref={canvas} aria-hidden="true"/>;
-}
-function Campeones({pilotos,constructores,celebrar}:{pilotos:ClasificadoPiloto[];constructores:ClasificadoConstructor[];celebrar:boolean}) {
+function Campeones({pilotos,constructores}:{pilotos:ClasificadoPiloto[];constructores:ClasificadoConstructor[]}) {
  return <div className="campeonato-campeones">
-  {celebrar&&<CelebracionCampeonato/>}
   <article className="campeonato-campeon">
    <p className="campeonato-campeon-etiqueta"><Trophy size={17}/>{pilotos.length>1?'CAMPEONES DE PILOTOS':'CAMPEÓN DE PILOTOS'}</p>
    {pilotos.map(f=><div className="campeonato-campeon-fila" key={f.piloto.id}><div><h2>{f.piloto.perfil.nombre}</h2><p>{f.piloto.nombre}</p><strong>{f.puntos} pts</strong></div><MonoplazaGaraje dorsal={f.piloto.id} nombre={f.piloto.nombre} color={f.piloto.color} secundario={f.piloto.colorSecundario}/></div>)}
@@ -68,11 +56,13 @@ function Campeones({pilotos,constructores,celebrar}:{pilotos:ClasificadoPiloto[]
 export default function ClasificacionCampeonato({campeonato,onSiguiente,onVolver}:{campeonato:Campeonato;onSiguiente:()=>void;onVolver:()=>void}) {
  const [tab,setTab]=useState<'pilotos'|'constructores'>('pilotos');
  const [dialogo,setDialogo]=useState<number|'puntos'|null>(null);
+ const [ceremoniaVista,setCeremoniaVista]=useState(false);
  const {pilotos,constructores}=useMemo(()=>clasificarCampeonato(campeonato),[campeonato]);
  const jugador=pilotos.find(f=>f.piloto.perfil.tipo==='jugador')!;
  const equipo=constructores.find(f=>f.equipo.id===jugador.piloto.equipoId)!;
  const completados=campeonato.resultados.length;
  const final=completados===TOTAL_GP;
+ const podio=useMemo(()=>obtenerPodioCampeonato(campeonato,pilotos),[campeonato,pilotos]);
  const ultimo=campeonato.resultados.at(-1);
  return <section className={'seleccion-gp campeonato-pantalla'+(final?' campeonato-finalizado':'')}>
   <header className="seleccion-cabecera">
@@ -93,7 +83,7 @@ export default function ClasificacionCampeonato({campeonato,onSiguiente,onVolver
   })}</div>
 
   {final?
-   campeonato.resultados.every(r=>r.estado==='cancelado')?<p className="calendario-fijo">No se disputó ninguna carrera; no se otorgan títulos.</p>:<Campeones pilotos={pilotos.filter(f=>f.puesto===1)} constructores={constructores.filter(f=>f.puesto===1)} celebrar={jugador.puesto===1||equipo.puesto===1}/>:
+   campeonato.resultados.every(r=>r.estado==='cancelado')?<p className="calendario-fijo">No se disputó ninguna carrera; no se otorgan títulos.</p>:<Campeones pilotos={pilotos.filter(f=>f.puesto===1)} constructores={constructores.filter(f=>f.puesto===1)}/>:
    <div className="campeonato-metricas" aria-label="Tu resumen de campeonato">
     <div className="campeonato-metrica"><div><small>Tu posición</small><strong>{jugador.puesto}º</strong></div><b className="campeonato-verde">{jugador.puntos} pts</b></div>
     <div className="campeonato-metrica"><div><small>Tu escudería</small><strong>{equipo.puesto}º</strong></div><b className="campeonato-oro">{equipo.puntos} pts</b></div>
@@ -117,6 +107,7 @@ export default function ClasificacionCampeonato({campeonato,onSiguiente,onVolver
    <p className="seleccion-navegacion-resumen">{final?<><Flag size={14} className="inline"/> Temporada completa</>:<>Próximo GP: <strong>{ESCENARIOS[campeonato.calendario[completados]].nombre}</strong></>}</p>
    <div className="seleccion-navegacion-acciones"><button type="button" className={final?'seleccion-principal':'seleccion-boton'} onClick={onVolver}>{final?'Volver al menú':'Ver circuitos'}</button>{!final&&<button type="button" className="seleccion-principal" onClick={onSiguiente}>Siguiente GP <ArrowRight size={18}/></button>}</div>
   </div>
+  {podio&&!ceremoniaVista&&<PodioCampeonato podio={podio} onCerrar={()=>setCeremoniaVista(true)}/>}
   {dialogo!==null&&<DialogoSeleccion titulo={dialogo==='puntos'?'Puntuación de cada Gran Premio':'GP '+(dialogo+1)+' · '+ESCENARIOS[campeonato.resultados[dialogo].circuito].nombre} cerrar={()=>setDialogo(null)}>
    {dialogo==='puntos'?<PuntuacionCampeonato/>:<DetalleGP resultado={campeonato.resultados[dialogo]}/>}
   </DialogoSeleccion>}
