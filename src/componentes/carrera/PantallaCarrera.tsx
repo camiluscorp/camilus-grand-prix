@@ -40,7 +40,7 @@ interface ContextoGP {
  total:number;
  onFinalizar:(resultado:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>)=>void;
 }
-export default function PantallaCarrera({ volumenInicial = .55, silencioInicial = false, onVolver, campeonato }: { volumenInicial?: number; silencioInicial?: boolean; onVolver: (resultado:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>) => void; campeonato?:ContextoGP }) {
+export default function PantallaCarrera({ volumenInicial = .55, silencioInicial = false, onVolver, campeonato, onResultado, avisoRecord }: { volumenInicial?: number; silencioInicial?: boolean; onVolver: (resultado:EstadisticasCarrera,audio:Pick<ConfiguracionPartida,'volumen'|'silencio'>) => void; campeonato?:ContextoGP; onResultado?:(resultado:EstadisticasCarrera)=>void; avisoRecord?:string }) {
 
   const {
     senalMovil, comodines, usarComodin, pits, pedirPits, pulsarMapa, avisoRestauracion, consultarCarrera,
@@ -67,6 +67,13 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
   const podio=useMemo(()=>obtenerPodio(estado,carrera),[estado,carrera]);
   const pilotoJugador=carrera.clasificacion.find(f=>f.jugador);
   const entregado=useRef(false);
+  const recordEntregado=useRef(false);
+  useEffect(()=>{
+    if(!carrera.finalizada){recordEntregado.current=false;return;}
+    if(recordEntregado.current)return;
+    recordEntregado.current=true;
+    onResultado?.(carrera);
+  },[carrera,onResultado]);
   const entregarResultado=useCallback(()=>{
     if(!campeonato||estado!=='finalizado'||!carrera.finalizada||entregado.current)return;
     entregado.current=true;
@@ -310,6 +317,7 @@ export default function PantallaCarrera({ volumenInicial = .55, silencioInicial 
       </div>
       {/* Indicadores debajo del circuito */}
       <div className="detalle-carrera border-t border-slate-700">
+      {carrera.finalizada&&avisoRecord&&<div className="records-aviso-carrera" role="status">✓ {avisoRecord}</div>}
       <IndicadoresCarrera carrera={carrera} />
 
       </div>

@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function autenticado() { return request.auth != null; }
+    function propio(uid) { return autenticado() && request.auth.uid == uid; }
+    function circuito(id) {
+      return id in ['ambato','riobambaUrbano','yahuarcocha','riobamba','quito','guayaquil','tena','picoPlaca'];
+    }
+    function base(d, uid) {
+      return d.uid == uid
+        && d.piloto is string && d.piloto.size() >= 2 && d.piloto.size() <= 120
+        && d.equipoId in ['camilus','chimborazo','ecuador','andes','condor','volcan','sierra','elite','pacifico','apex']
+        && d.fechaHora is timestamp && d.fechaHora <= request.time + duration.value(10, 'm')
+        && d.registradoEn == request.time
+        && d.version is string && d.version.matches('^[0-9]+[.][0-9]+[.][0-9]+$');
+    }
+    function vuelta(d, uid, id) {
+      let campos = ['uid','piloto','equipoId','fechaHora','registradoEn','version','circuitoId','tiempoMs','modo'];
+      return d.keys().hasAll(campos) && d.keys().hasOnly(campos)
+        && base(d, uid) && circuito(id) && d.circuitoId == id
+        && d.tiempoMs is int && d.tiempoMs > 0 && d.tiempoMs <= 86400000
+        && (d.modo == 'simple' || d.modo == 'campeonato');
+    }
+    function campeonato(d, uid, id) {
+      let campos = ['uid','piloto','equipoId','fechaHora','registradoEn','version','campeonatoId','posicion','puntos','victorias','calendario'];
+      return d.keys().hasAll(campos) && d.keys().hasOnly(campos)
+        && base(d, uid) && d.campeonatoId == id
+        && id is string && id.matches('^[A-Za-z0-9-]{1,80}$')
+        && d.posicion is int && d.posicion >= 1 && d.posicion <= 3
+        && d.puntos is int && d.puntos > 0 && d.puntos <= 100
+        && d.victorias is int && d.victorias >= 0 && d.victorias <= 4 && d.victorias * 25 <= d.puntos
+        && d.calendario is list && d.calendario.size() == 4 && d.calendario.toSet().size() == 4
+        && circuito(d.calendario[0]) && circuito(d.calendario[1])
+        && circuito(d.calendario[2]) && circuito(d.calendario[3]);
+    }
+    function supera(nuevo, anterior) {
+      return nuevo.puntos > anterior.puntos
+        || (nuevo.puntos == anterior.puntos && (nuevo.posicion < anterior.posicion
+          || (nuevo.posicion == anterior.posicion && nuevo.victorias > anterior.victorias)));
+    }
+    function coincideHistorial(d, uid) {
+      return getAfter(/databases/$(database)/documents/historial_campeonatos/$(uid)/podios/$(d.campeonatoId)).data == d;
+    }
+    match /records_vueltas/{id}/pilotos/{uid} {
+      allow get: if propio(uid);
+      allow list: if autenticado() && circuito(id) && request.query.limit <= 10;
+      allow create: if propio(uid) && vuelta(request.resource.data, uid, id);
+      allow update: if propio(uid) && vuelta(request.resource.data, uid, id)
+        && request.resource.data.tiempoMs < resource.data.tiempoMs;
+    }
+    match /historial_campeonatos/{uid}/podios/{id} {
+      allow get: if propio(uid);
+      allow list: if propio(uid) && request.query.limit <= 25;
+      allow create: if propio(uid) && campeonato(request.resource.data, uid, id);
+    }
+    match /ranking_campeonatos/{uid} {
+      allow get: if propio(uid);
+      allow list: if autenticado() && request.query.limit <= 10;
+      allow create: if propio(uid) && campeonato(request.resource.data, uid, request.resource.data.campeonatoId)
+        && coincideHistorial(request.resource.data, uid);
+      allow update: if propio(uid) && campeonato(request.resource.data, uid, request.resource.data.campeonatoId)
+        && supera(request.resource.data, resource.data) && coincideHistorial(request.resource.data, uid);
+    }
+  }
+}

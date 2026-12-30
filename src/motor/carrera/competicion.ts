@@ -19,6 +19,7 @@ interface PilotoCronometrado {
   inicioVuelta: number | null;
   ultimaVuelta: number | null;
   mejorVuelta: number | null;
+  mejorVueltaFecha: number | null;
   tiempoFinal: number | null;
 }
 interface Partida {
@@ -41,7 +42,7 @@ export function lateralSalidaJugador():number {
 function piloto(p: Pick<Piloto,'id'|'nombre'|'equipoId'|'color'|'colorSecundario'|'perfil'>, posicion: number, jugador: boolean): PilotoCronometrado {
   const {id,nombre,equipoId,color,colorSecundario,perfil}=p;
   return { id,nombre,equipoId,color,colorSecundario,perfil,posicion,jugador,
-    vueltas: 0, inicioVuelta: null, ultimaVuelta: null, mejorVuelta: null, tiempoFinal: null };
+    vueltas: 0, inicioVuelta: null, ultimaVuelta: null, mejorVuelta: null, mejorVueltaFecha: null, tiempoFinal: null };
 }
 
 function obtenerPartida(estado: EstadoRenderizado): Partida {
@@ -76,7 +77,10 @@ function registrarPaso(p: PilotoCronometrado, nuevaPosicion: number, partida: Pa
     const instante = desde + delta * Math.max(0, Math.min(1, (linea - anterior) / avance));
     if (p.inicioVuelta !== null) {
       p.ultimaVuelta = instante - p.inicioVuelta;
-      p.mejorVuelta = p.mejorVuelta === null ? p.ultimaVuelta : Math.min(p.mejorVuelta, p.ultimaVuelta);
+      if (p.mejorVuelta === null || p.ultimaVuelta < p.mejorVuelta) {
+        p.mejorVuelta = p.ultimaVuelta;
+        if (p.jugador) p.mejorVueltaFecha = Date.now();
+      }
       p.vueltas += 1;
     }
     p.inicioVuelta = instante;
@@ -157,7 +161,7 @@ export function obtenerEstadisticasCarrera(estado: EstadoRenderizado): Estadisti
     vueltaActual: Math.min(CARRERA.vueltas, j.vueltas + 1),
     puesto: clasificacion.find(p => p.jugador)?.puesto ?? 1,
     participantes: clasificacion.length,
-    mejorVuelta: j.mejorVuelta, ultimaVuelta: j.ultimaVuelta,
+    mejorVuelta: j.mejorVuelta, mejorVueltaFecha: j.mejorVueltaFecha, ultimaVuelta: j.ultimaVuelta,
     finalizada: partida.finalizada, descalificada: partida.descalificada, clasificacion,
   };
 }
