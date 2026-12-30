@@ -25,6 +25,8 @@ export interface EstadisticasCarrera {
   puesto: number;
   participantes: number;
   mejorVuelta: number | null;
+  /** Fecha real del cruce de meta que marcó la mejor vuelta del jugador. */
+  mejorVueltaFecha: number | null;
   ultimaVuelta: number | null;
   finalizada: boolean;
   descalificada: boolean;

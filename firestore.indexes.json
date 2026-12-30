@@ -1,0 +1,23 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "pilotos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "tiempoMs", "order": "ASCENDING"},
+        {"fieldPath": "registradoEn", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "ranking_campeonatos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "puntos", "order": "DESCENDING"},
+        {"fieldPath": "posicion", "order": "ASCENDING"},
+        {"fieldPath": "victorias", "order": "DESCENDING"},
+        {"fieldPath": "registradoEn", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
