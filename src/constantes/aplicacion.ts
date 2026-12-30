@@ -2,7 +2,7 @@ export const APLICACION = {
   nombre: "Camilus Grand Prix",
   nombreCorto: "Camilus GP",
   descripcion: "Formula Racing",
-  version: "2.20.0",
+  version: "2.20.1",
   desarrollador: "Camilus Corp",
   anio: 2026,
 } as const;

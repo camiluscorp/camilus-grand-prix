@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.20.0
+# Camilus Grand Prix — 2.20.1
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -26,6 +26,33 @@ npm run preview
 
 Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. Si no se puede inicializar WebGL, se conserva el renderizador Canvas 2D de respaldo (que no muestra el nuevo arte 3D).
 
+## Novedades 2.20.1 — Todos los podios en el ranking global
+
+- El Top 10 de campeonatos ahora consulta el grupo de colecciones `podios` en Firestore. Cada documento corresponde a un campeonato finalizado en oro, plata o bronce. Un jugador puede aparecer varias veces, con distintos puntos, fechas, posiciones o incluso el mismo puntaje en campeonatos diferentes.
+- El ranking ordena por puntos DESC, posición final ASC, victorias DESC y fecha de registro ASC. En igualdad exacta conserva ambos documentos (el ID es distinto). La numeración del ranking es independiente de la medalla.
+- **No hay migración ni duplicación de datos existentes.** Los documentos de 2.20.0 guardados en `historial_campeonatos/{uid}/podios/{campeonatoId}` aparecen en el ranking automáticamente si cumplen sus criterios y están entre los diez primeros. La colección `ranking_campeonatos/{uid}` continúa como resumen del mejor resultado para compatibilidad y para la tarjeta personal; no es la fuente del Top 10 nuevo. No se borra ni sustituye ningún historial.
+- Mis podios sigue mostrando todos los resultados del UID del navegador (25 por página y opción Ver más podios), con identificación del UID para diagnóstico. Si existen registros consultados con estructura incompleta se informa sin modificarlos. El historial de podios participa ahora en el ranking global y los resultados se pueden consultar públicamente por jugadores autenticados, con límite de diez documentos por consulta global; la escritura continúa limitada al propietario y los podios son inmutables.
+- El resultado del campeonato se encola cuando se cruza la meta del cuarto GP (o se registra su resultado final), antes de esperar la ceremonia. Se conserva el ID de la temporada y no se duplica el documento.
+- Se refuerza el almacenamiento local: cada nuevo podio cuenta con un respaldo individual por ID, con su fecha, puntos y calendario originales. Si la cola compartida se pierde por recargar o por otra pestaña, los respaldos pendientes se recuperan. Una confirmación de Firebase marca el respaldo como publicado y evita reenviarlo. Los datos confirmados siguen en Firestore; no se generan podios ficticios.
+- El ranking de vueltas rápidas, mecánicas, pistas, podios, pilotos y reparaciones permanecen funcionando como antes.
+
+### Actualizar desde 2.20.0 sin perder los datos
+
+1. Conserva tu archivo .env.local, la misma API key, el proyecto Firebase `camilus-grand-prix` y la misma dirección web de GitHub Pages. No borres los datos de navegación ni la autenticación anónima.
+2. En Firebase Console → Firestore Database → Rules, pega el contenido completo del nuevo firestore.rules y pulsa Publicar.
+3. En Firestore Database → Indexes, crea **un nuevo índice compuesto** (los anteriores se conservan):
+
+   | ID de colección | Alcance | Campos, en orden |
+   |---|---|---|
+   | podios | Collection group / Grupo de colecciones | puntos DESC, posicion ASC, victorias DESC, registradoEn ASC |
+
+   A diferencia de los índices de vueltas rápidas y de la versión anterior, este índice tiene alcance **Grupo de colecciones**, no Colección. Espera a que esté habilitado. Alternativamente, desde la raíz del proyecto: `npx firebase-tools deploy --only firestore:rules,firestore:indexes --project camilus-grand-prix`. No borres índices o documentos existentes.
+4. Ejecuta `npm ci` y `npm run dev`. Abre Récords → Campeonatos → Ranking global y pulsa Actualizar. Si ya tenías campeonatos de 87 y 100 puntos guardados, ambos deben participar en el Top 10 (si están entre los diez primeros). Mis podios debe mostrar ambos, si pertenecen al mismo UID. No crees otro registro de 87 puntos manualmente si ya existe.
+5. Abre Mis podios → Identificación de este navegador para verificar el UID si el historial no muestra un resultado. En la consola Firebase, confirma la ruta `historial_campeonatos/{ese-UID}/podios/{id-del-campeonato}`. Si el resultado pertenece a otro UID, seguirá formando parte del ranking global, sin mezclarse con los podios personales de otra identidad. Si faltan campos o hay otro problema, conservar el documento y revisar sus metadatos; no reconstruir fecha ni resultados sin evidencia.
+6. Compila con `npm run build`, copia el contenido de dist a docs si ese es tu método de publicación y sube a GitHub Pages como antes.
+
+Las pruebas locales con Firebase Emulator Suite comprueban que el mismo jugador conserva 87 y 100 puntos y otros podios, que el Top 10 consulta las subcolecciones y que no se permite alterar el historial. No requieren acceder a la base de datos real ni escribir datos de prueba en ella.
+
 ## Novedades 2.20.0 — Récords en línea
 
 - Acceso a **Récords en línea** desde el selector de modos y la cabecera del menú, sin perder los datos introducidos.
@@ -38,6 +65,8 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 - Se mantienen los 20 pilotos, los 10 equipos, los 8 circuitos, el podio de campeonato y todas las funcionalidades de la versión 2.19.0.
 
 ### Configurar Firebase (proyecto camilus-grand-prix)
+
+Estas instrucciones incluyen los índices de 2.20.1; las novedades del apartado anterior prevalecen sobre la descripción histórica de 2.20.0.
 
 Ya están incluidos los datos de identificación web que facilitó el propietario, excepto la API key real. No debes instalar Firebase por separado: ya está en package.json y package-lock.json.
 
@@ -58,14 +87,15 @@ Ya están incluidos los datos de identificación web que facilitó el propietari
    npx firebase-tools deploy --only firestore:rules,firestore:indexes --project camilus-grand-prix
    ```
 
-   Revisa el proyecto de destino antes de confirmar. **No usar modo de prueba ni abrir las reglas a escrituras públicas.** No autorices el borrado de índices ajenos si ya tienes datos. La opción manual es copiar el contenido completo de firestore.rules a Firestore → Rules y publicar; en Firestore → Indexes crea los dos índices compuestos de firestore.indexes.json:
+   Revisa el proyecto de destino antes de confirmar. **No usar modo de prueba ni abrir las reglas a escrituras públicas.** No autorices el borrado de índices ajenos si ya tienes datos. La opción manual es copiar el contenido completo de firestore.rules a Firestore → Rules y publicar; en Firestore → Indexes crea los tres índices compuestos de firestore.indexes.json:
 
    | ID colección | Ámbito | Campos en orden |
    |---|---|---|
    | pilotos | Collection | tiempoMs ASC, registradoEn ASC |
    | ranking_campeonatos | Collection | puntos DESC, posicion ASC, victorias DESC, registradoEn ASC |
+   | podios | Collection group | puntos DESC, posicion ASC, victorias DESC, registradoEn ASC |
 
-   Espera a que ambos índices estén habilitados. El emulador no exige índices compuestos, por eso deben publicarse también en el proyecto real. No es necesario crear colecciones o documentos manualmente.
+   Espera a que los tres índices estén habilitados. El emulador no exige índices compuestos, por eso deben publicarse también en el proyecto real. No es necesario crear colecciones o documentos manualmente.
 
 4. Ejecuta `npm run dev`. Entra a Récords y comprueba que el ranking está vacío (sin error) o contiene registros existentes. Finaliza una carrera válida, luego vuelve a Récords; debe aparecer el tiempo guardado en Firebase. Una vuelta más lenta no debe reemplazarlo. Finaliza un campeonato del podio para ver su resultado en Mis podios. Si el proyecto aún no está configurado, los récords quedan pendientes localmente y la carrera funciona normalmente.
 5. Para GitHub Pages ejecuta `npm run build` después de introducir la API key; despliega el contenido de dist en la carpeta o rama que uses para Pages. Se conserva base: "/camilus-grand-prix/". Si tu pipeline de GitHub compila el proyecto en vez de publicar el dist local, define VITE_FIREBASE_API_KEY en el entorno del paso de compilación (por ejemplo mediante variables de GitHub Actions). No subas .env.local.
@@ -73,7 +103,7 @@ Ya están incluidos los datos de identificación web que facilitó el propietari
 ### Estructura y seguridad
 
 - `records_vueltas/{circuitoId}/pilotos/{uid}`: una mejor vuelta por identidad y circuito.
-- `historial_campeonatos/{uid}/podios/{campeonatoId}`: podios inmutables, visibles únicamente para el propietario.
+- `historial_campeonatos/{uid}/podios/{campeonatoId}`: podios inmutables y fuente del ranking global de 2.20.1; Mis podios filtra por la identidad del propietario.
 - `ranking_campeonatos/{uid}`: un mejor podio por identidad, con referencia al historial.
 - Los rankings permiten consultas autenticadas de hasta 10 documentos. El historial propio permite hasta 25 por consulta. Las reglas impiden crear o sobrescribir registros de otro UID, borrar registros, empeorar un récord o cambiar una temporada ya registrada. Solo los nombres/apodos y resultados del ranking son visibles a otros jugadores autenticados. El juego no solicita datos personales adicionales.
 - La lógica del juego se ejecuta en el cliente; las reglas validan estructura, propiedad y mejoras, pero no pueden garantizar que los resultados provengan de una partida legítima. Para un ranking competitivo con premios sería necesario verificar las partidas en un servidor confiable. El código público de un juego web también puede inspeccionarse. Usa límites/cuotas y monitorea las operaciones en Firebase.

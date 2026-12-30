@@ -64,3 +64,7 @@
 }
 .records-pantalla{--sel-line:#334155;--sel-red:#e63a46;--sel-muted:#a4b3c6}
 .records-pantalla button:disabled{opacity:.45;cursor:not-allowed}
+
+.records-identidad-navegador{padding:10px 13px;border:1px solid #334155;border-radius:8px;background:#111b2b;font-size:12px;color:#a8b9ce}
+.records-identidad-navegador summary{cursor:pointer;color:#d7e1ef;font-weight:650}
+.records-identidad-navegador p{margin:8px 0 5px}.records-identidad-navegador code{user-select:all;overflow-wrap:anywhere;color:#f1f5f9}
