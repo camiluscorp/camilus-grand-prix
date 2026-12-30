@@ -1,4 +1,4 @@
-# Camilus Grand Prix — 2.19.0
+# Camilus Grand Prix — 2.20.0
 
 Videojuego personal de carreras de monoplazas desarrollado con React, TypeScript, Vite, Tailwind CSS y Three.js. Ocho circuitos en Ecuador: cinco callejeros de ficción, dos recreaciones de trazados reales y un óvalo de competición ficticio en Ambato. La edición 2.1 sustituyó la estética de bloques del prototipo 2.0 por un escenario 3D con mayor detalle, conservando la simulación y la interfaz anterior.
 
@@ -15,7 +15,7 @@ npm run dev
 
 Abrir la URL que indica Vite (normalmente http://localhost:5173).
 
-La versión utilizada para la compilación fue Node.js 24.24.0 y npm 11.21.3. El ZIP no contiene node_modules ni dist; incluye el lockfile para instalar las dependencias. No requiere servicios externos en tiempo de ejecución.
+La versión utilizada para la compilación fue Node.js 24.24.0 y npm 11.21.3. El ZIP no contiene node_modules ni dist; incluye el lockfile para instalar las dependencias. El juego se puede jugar sin servicios externos; los récords en línea requieren Firebase configurado.
 
 ### Compilación
 
@@ -25,6 +25,75 @@ npm run preview
 ```
 
 Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. Si no se puede inicializar WebGL, se conserva el renderizador Canvas 2D de respaldo (que no muestra el nuevo arte 3D).
+
+## Novedades 2.20.0 — Récords en línea
+
+- Acceso a **Récords en línea** desde el selector de modos y la cabecera del menú, sin perder los datos introducidos.
+- Top 10 por cada uno de los ocho circuitos: nombre, escudería, mejor tiempo en milisegundos, modo, fecha y hora del cruce que consiguió la vuelta y versión. El tiempo se toma del cronómetro real; el cruce de salida no cuenta. Solo se publica después de terminar una carrera sin descalificación; los modos simple y campeonato comparten la misma clasificación por pista. Las reparaciones existentes no invalidan los resultados.
+- Top 10 de campeonatos: únicamente el mejor podio de cada identidad, ordenado por puntos descendentes, posición final ascendente, victorias descendentes y fecha de publicación ascendente. Se almacenan todos los podios de los cuatro GP en el historial personal, con paginación de 25. El puesto del ranking no es el puesto del campeonato.
+- Firebase Auth anónima identifica a cada navegador/dispositivo por UID. Cambiar el nombre visible no crea una identidad nueva; no se fusionan jugadores por nombre. Si se borran los datos del navegador o se cambia de dispositivo/origen, se obtiene normalmente otro UID.
+- Firestore usa transacciones para comparar y actualizar solo mejoras, guardar los podios sin duplicarlos y actualizar el ranking de campeonatos de forma atómica. Los empates exactos conservan el registro anterior. Se registran fecha del evento (reloj del dispositivo) y fecha de publicación del servidor. La visualización usa la zona horaria del dispositivo.
+- La cola local conserva resultados pendientes cuando Firebase no está configurado, está sin conexión o no acepta las escrituras. Reintenta al recuperar conexión, abrir Récords o actualizar. Si el navegador bloquea el almacenamiento local, la cola solo dura hasta cerrar/recargar la página. El juego no espera la red para terminar la carrera.
+- No hay datos ficticios en el ranking. Si no hay resultados, aparece un estado vacío. Si Firebase falla, se muestra un estado informativo. El módulo SDK se carga bajo demanda.
+- Se mantienen los 20 pilotos, los 10 equipos, los 8 circuitos, el podio de campeonato y todas las funcionalidades de la versión 2.19.0.
+
+### Configurar Firebase (proyecto camilus-grand-prix)
+
+Ya están incluidos los datos de identificación web que facilitó el propietario, excepto la API key real. No debes instalar Firebase por separado: ya está en package.json y package-lock.json.
+
+1. En Firebase Console, confirma que el proyecto **camilus-grand-prix** tiene Cloud Firestore Standard y la base predeterminada creada, y Authentication → Sign-in method → Anonymous habilitado.
+2. Extrae el ZIP y ejecuta:
+
+   ```powershell
+   npm ci
+   Copy-Item .env.example .env.local
+   ```
+
+   En macOS/Linux usa `cp .env.example .env.local`. Edita **.env.local** y reemplaza las x por el valor real de `apiKey` de Firebase → Project settings → General → Your apps → configuración del SDK. No anexes comillas ni claves privadas. El archivo .env.local se ignora en Git. Vite integra las variables VITE_ en el JavaScript del navegador: no guardes secretos de servidor en ellas. La API key web identifica el proyecto, no sustituye las reglas de autorización.
+
+3. Publica reglas e índices de Firestore. Opción recomendada desde el directorio del proyecto (requiere iniciar sesión con una cuenta autorizada de Firebase):
+
+   ```powershell
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore:rules,firestore:indexes --project camilus-grand-prix
+   ```
+
+   Revisa el proyecto de destino antes de confirmar. **No usar modo de prueba ni abrir las reglas a escrituras públicas.** No autorices el borrado de índices ajenos si ya tienes datos. La opción manual es copiar el contenido completo de firestore.rules a Firestore → Rules y publicar; en Firestore → Indexes crea los dos índices compuestos de firestore.indexes.json:
+
+   | ID colección | Ámbito | Campos en orden |
+   |---|---|---|
+   | pilotos | Collection | tiempoMs ASC, registradoEn ASC |
+   | ranking_campeonatos | Collection | puntos DESC, posicion ASC, victorias DESC, registradoEn ASC |
+
+   Espera a que ambos índices estén habilitados. El emulador no exige índices compuestos, por eso deben publicarse también en el proyecto real. No es necesario crear colecciones o documentos manualmente.
+
+4. Ejecuta `npm run dev`. Entra a Récords y comprueba que el ranking está vacío (sin error) o contiene registros existentes. Finaliza una carrera válida, luego vuelve a Récords; debe aparecer el tiempo guardado en Firebase. Una vuelta más lenta no debe reemplazarlo. Finaliza un campeonato del podio para ver su resultado en Mis podios. Si el proyecto aún no está configurado, los récords quedan pendientes localmente y la carrera funciona normalmente.
+5. Para GitHub Pages ejecuta `npm run build` después de introducir la API key; despliega el contenido de dist en la carpeta o rama que uses para Pages. Se conserva base: "/camilus-grand-prix/". Si tu pipeline de GitHub compila el proyecto en vez de publicar el dist local, define VITE_FIREBASE_API_KEY en el entorno del paso de compilación (por ejemplo mediante variables de GitHub Actions). No subas .env.local.
+
+### Estructura y seguridad
+
+- `records_vueltas/{circuitoId}/pilotos/{uid}`: una mejor vuelta por identidad y circuito.
+- `historial_campeonatos/{uid}/podios/{campeonatoId}`: podios inmutables, visibles únicamente para el propietario.
+- `ranking_campeonatos/{uid}`: un mejor podio por identidad, con referencia al historial.
+- Los rankings permiten consultas autenticadas de hasta 10 documentos. El historial propio permite hasta 25 por consulta. Las reglas impiden crear o sobrescribir registros de otro UID, borrar registros, empeorar un récord o cambiar una temporada ya registrada. Solo los nombres/apodos y resultados del ranking son visibles a otros jugadores autenticados. El juego no solicita datos personales adicionales.
+- La lógica del juego se ejecuta en el cliente; las reglas validan estructura, propiedad y mejoras, pero no pueden garantizar que los resultados provengan de una partida legítima. Para un ranking competitivo con premios sería necesario verificar las partidas en un servidor confiable. El código público de un juego web también puede inspeccionarse. Usa límites/cuotas y monitorea las operaciones en Firebase.
+
+### Pruebas de la versión
+
+```sh
+npm run build
+npm run test:parrilla
+npm run test:campeonato
+npm run test:records
+```
+
+Pruebas de interfaz adicionales en tests/records_ui.py (configuración vacía, cola y móvil) y tests/records_firebase.py (Auth, Firestore, reglas y rankings con datos de un proyecto demo local). Para reproducir la segunda, inicia los emuladores en una terminal con una versión de Firebase CLI compatible con tu Java (se probó CLI 15.0.0 y Java 21):
+
+```sh
+npx firebase-tools@15.0.0 emulators:start --only auth,firestore --project demo-camilus-gp --config firebase.test.json
+```
+
+En otra terminal, inicia Vite con `VITE_FIREBASE_EMULATORS=true` (PowerShell: `$env:VITE_FIREBASE_EMULATORS="true"; npm run dev`; macOS/Linux: `VITE_FIREBASE_EMULATORS=true npm run dev`). La prueba requiere Python y Playwright con Chromium; configura CAMILUS_TEST_URL con la URL local y CHROMIUM_PATH si utilizas un ejecutable personalizado. Ejecuta `python tests/records_firebase.py`. El modo emulador está restringido al desarrollo y no se habilita en la compilación de producción. No ejecutar la prueba contra la base de datos real.
 
 ## Novedades 2.19.0 — Ceremonia de premiación del campeonato
 
@@ -43,7 +112,7 @@ Se recomienda un navegador actualizado con aceleración por hardware y WebGL 2. 
 
 - Al bajar del 50 % de integridad, los circuitos callejeros recomiendan reparar (o avisan si no quedan comodines); los oficiales indican solicitar pits.
 - El aviso de meta y conducción automática se centra dentro de la vista de conducción móvil.
-- Easter egg: cinco pulsaciones consecutivas del minimapa (máximo 800 ms entre ellas, durante una carrera iniciada) restauran la integridad al 100 %. No consumen comodines, no requieren pits ni eliminan sanciones.
+- Se conserva la restauración especial del monoplaza, sin modificar las sanciones.
 - Abandonar o ser descalificado en un GP del campeonato lleva al calendario actual, conserva sus puntos y permite continuar con la siguiente fecha. El jugador obtiene cero puntos; los rivales puntúan según su orden real al abandonar, con la excepción de una fecha cancelada antes de la largada (cero puntos para todos).
 - El calendario muestra el progreso y permite consultar las clasificaciones o finalizar el torneo con confirmación.
 

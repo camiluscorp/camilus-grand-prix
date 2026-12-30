@@ -20,6 +20,7 @@ export interface ResultadoGP {
   filas: readonly FilaResultadoGP[];
 }
 export interface Campeonato {
+  readonly id: string;
   readonly configuracion: Readonly<ConfiguracionPartida>;
   readonly calendario: readonly IdEscenario[];
   readonly parrilla: readonly Piloto[];
@@ -42,6 +43,7 @@ export function crearCampeonato(configuracion: ConfiguracionPartida, calendario:
     throw new Error('El calendario necesita cuatro circuitos distintos.');
   }
   return {
+    id: globalThis.crypto?.randomUUID?.() ?? ('gp-'+Date.now()+'-'+Math.random().toString(36).slice(2)),
     configuracion: {...configuracion, circuito: calendario[0]},
     calendario: [...calendario],
     parrilla: crearParrillaPilotos(configuracion.equipo, configuracion.nombrePiloto),

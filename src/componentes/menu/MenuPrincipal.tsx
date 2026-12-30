@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Flag, UsersRound, Map, RotateCcw, Shuffle, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Flag, UsersRound, Map, RotateCcw, Shuffle, Trophy, Timer } from 'lucide-react';
 import { APLICACION } from '../../constantes/aplicacion';
 import { EQUIPOS, DIFICULTADES, CONFIGURACION_INICIAL, type ConfiguracionPartida } from '../../constantes/configuracionPartida';
 import { TOTAL_PARTICIPANTES, crearParrillaPilotos, type Equipo } from '../../constantes/equipos';
@@ -24,7 +24,7 @@ const CIRCUITOS = CATALOGO_CIRCUITOS;
 const nivelClase = (nivel: Equipo['nivel']) => nivel === 'Puntero' ? 'nivel-puntero' : nivel === 'Media parrilla' ? 'nivel-medio' : 'nivel-desarrollo';
 const opcion = (activa: boolean) => 'seleccion-opcion' + (activa ? ' opcion-activa' : '');
 
-export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, modoInicial = 'simple', regresoCircuitos = false, comenzar }: { inicial?: ConfiguracionPartida; modoInicial?:ModoJuego; regresoCircuitos?:boolean; comenzar: (c: ConfiguracionPartida, calendario?:readonly IdEscenario[]) => void }) {
+export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, modoInicial = 'simple', regresoCircuitos = false, comenzar, abrirRecords }: { inicial?: ConfiguracionPartida; modoInicial?:ModoJuego; regresoCircuitos?:boolean; abrirRecords:()=>void; comenzar: (c: ConfiguracionPartida, calendario?:readonly IdEscenario[]) => void }) {
  const [c, setC] = useState(()=>({...inicial, vueltas:modoInicial==='campeonato'?1:inicial.vueltas}));
  const [modo,setModo] = useState<ModoJuego>(modoInicial);
  const [calendario,setCalendario] = useState(sortearCalendario);
@@ -95,8 +95,9 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, modoIni
    <span className="seleccion-marca" aria-label={APLICACION.nombre}>CAMILUS <em>GP</em></span>
    <div className="seleccion-cabecera-acciones">
     <span className="seleccion-version">v{APLICACION.version}</span>
+    <button type="button" className="seleccion-boton seleccion-ayuda boton-records-menu" onClick={abrirRecords} aria-label="Récords" title="Récords"><Timer size={17} aria-hidden="true"/><span>Récords</span></button>
     <button type="button" className="seleccion-boton seleccion-ayuda puntuacion-menu" onClick={()=>setVentana('puntuacion')} aria-label="Puntuación"><Trophy size={16} aria-hidden="true"/><span>Puntuación</span></button>
-    <button type="button" className="seleccion-boton seleccion-ayuda" onClick={() => setVentana('instrucciones')}><CircleHelp size={18} aria-hidden="true"/> Instrucciones</button>
+    <button type="button" className="seleccion-boton seleccion-ayuda instrucciones-menu" aria-label="Instrucciones" title="Instrucciones" onClick={() => setVentana('instrucciones')}><CircleHelp size={18} aria-hidden="true"/><span>Instrucciones</span></button>
    </div>
   </header>
   <nav className="seleccion-pasos" aria-label="Preparación de la carrera">
@@ -110,6 +111,11 @@ export default function MenuPrincipal({ inicial = CONFIGURACION_INICIAL, modoIni
    {paso === 0 && <>
     {encabezado('Elige tu modo de juego','Una carrera a tu ritmo o una temporada corta para luchar por dos títulos.')}
     <SeleccionModo modo={modo} cambiar={cambiarModo}/>
+    <button type="button" className="entrada-records" onClick={abrirRecords}>
+      <span className="entrada-records-icono"><Trophy size={24} aria-hidden="true"/></span>
+      <span><strong>Récords en línea</strong><small>Vueltas rápidas y ranking de campeonatos</small></span>
+      <ArrowRight size={20} aria-hidden="true"/>
+    </button>
    </>}
    {paso === 1 && <>
     {encabezado('Registra tu piloto', 'Tu nombre aparecerá en la parrilla, la clasificación y el podio.')}

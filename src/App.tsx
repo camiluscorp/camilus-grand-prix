@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import PiePagina from './componentes/interfaz/PiePagina';
 import PantallaCarrera from './componentes/carrera/PantallaCarrera';
 import MenuPrincipal from './componentes/menu/MenuPrincipal';
@@ -7,6 +7,9 @@ import CalendarioCampeonato from './componentes/campeonato/CalendarioCampeonato'
 import { aplicarConfiguracion, CONFIGURACION_INICIAL } from './constantes/configuracionPartida';
 import type { ConfiguracionPartida } from './constantes/configuracionPartida';
 import type { EstadisticasCarrera } from './modelos/Carrera';
+import Records from './componentes/records/Records';
+import { extraerVuelta, extraerCampeonato } from './servicios/records/modelos';
+import { encolarRecord, observarAvisosRecords, sincronizarRecords } from './servicios/records/cola';
 import type { IdEscenario } from './escenarios/escenarioActivo';
 import { cargarNombrePiloto, guardarNombrePiloto } from './utilidades/nombrePiloto';
 import { crearCampeonato, registrarGP, registrarAbandonoGP, TOTAL_GP, type Campeonato, type ModoJuego } from './utilidades/campeonato/temporada';
@@ -22,8 +25,38 @@ export default function App() {
  const [modo,setModo]=useState<ModoJuego>('simple');
  const [sesion,setSesion]=useState<Sesion>({vista:'menu'});
  const enCarrera=sesion.vista==='carrera';
+ const [recordsAbiertos,setRecordsAbiertos]=useState(false);
+ const [avisoRecord,setAvisoRecord]=useState('');
+ const campeonatosRegistrados=useRef(new Set<string>());
+ const timeoutAviso=useRef<ReturnType<typeof setTimeout>|null>(null);
+ useEffect(()=>{
+  const desuscribir=observarAvisosRecords(texto=>{
+   setAvisoRecord(texto);
+   if(timeoutAviso.current)clearTimeout(timeoutAviso.current);
+   timeoutAviso.current=setTimeout(()=>setAvisoRecord(''),7000);
+  });
+  const online=()=>{void sincronizarRecords();};
+  window.addEventListener('online',online);
+  void sincronizarRecords();
+  return ()=>{desuscribir();window.removeEventListener('online',online);if(timeoutAviso.current)clearTimeout(timeoutAviso.current);};
+ },[]);
+ // El motor informa la mejor vuelta, sin modificar conducción ni reparaciones.
+ const guardarVuelta=useCallback((carrera:EstadisticasCarrera)=>{
+  const dato=extraerVuelta(carrera,config.circuito,modo);
+  if(dato)encolarRecord({tipo:'vuelta',dato});
+ },[config.circuito,modo]);
+ useEffect(()=>{
+  if(sesion.vista!=='clasificacion'&&sesion.vista!=='calendario')return;
+  const c=sesion.campeonato;
+  if(c.resultados.length!==TOTAL_GP||campeonatosRegistrados.current.has(c.id))return;
+  campeonatosRegistrados.current.add(c.id);
+  const dato=extraerCampeonato(c);
+  if(dato)encolarRecord({tipo:'campeonato',dato});
+ },[sesion]);
 
  function comenzar(c:ConfiguracionPartida, calendario?:readonly IdEscenario[]) {
+  setAvisoRecord('');
+  setRecordsAbiertos(false);
   const campeonato=calendario?crearCampeonato(c,calendario):null;
   const inicial=campeonato?{...campeonato.configuracion}:c;
   aplicarConfiguracion(inicial);
@@ -77,6 +110,7 @@ export default function App() {
 
  function siguiente() {
   if((sesion.vista!=='clasificacion'&&sesion.vista!=='calendario')||sesion.campeonato.resultados.length>=TOTAL_GP)return;
+  setAvisoRecord('');
   const campeonato=sesion.campeonato;
   const siguienteConfig={...campeonato.configuracion,circuito:campeonato.calendario[campeonato.resultados.length],volumen:config.volumen,silencio:config.silencio};
   // El motor previo ya está desmontado. Aplicar la pista y montar un motor limpio.
@@ -85,14 +119,16 @@ export default function App() {
   setSesion({vista:'carrera',campeonato});
  }
 
- useEffect(()=>{window.scrollTo(0,0);},[sesion.vista]);
+ useEffect(()=>{window.scrollTo(0,0);},[sesion.vista,recordsAbiertos]);
  return <div className={`app-gp flex min-h-screen flex-col bg-slate-900 ${enCarrera?'app-en-carrera':'app-en-menu'}`}>
   <main className="contenido-app mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-   {sesion.vista==='carrera'?<PantallaCarrera key={sesion.campeonato?'gp-'+sesion.campeonato.resultados.length:'simple'} volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volverDesdeCarrera}
+   {sesion.vista==='carrera'?<PantallaCarrera key={sesion.campeonato?'gp-'+sesion.campeonato.resultados.length:'simple'} volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volverDesdeCarrera} onResultado={guardarVuelta} avisoRecord={avisoRecord}
     campeonato={sesion.campeonato?{numero:sesion.campeonato.resultados.length+1,total:TOTAL_GP,onFinalizar:finalizarGP}:undefined}/>:
     sesion.vista==='clasificacion'?<ClasificacionCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onVolver={volver}/>:
      sesion.vista==='calendario'?<CalendarioCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onClasificacion={()=>setSesion({vista:'clasificacion',campeonato:sesion.campeonato})} onFinalizar={terminarTorneo}/>:
-     <MenuPrincipal inicial={config} modoInicial={modo} regresoCircuitos={sesion.regresoCircuitos} comenzar={comenzar}/>}
+     <><div hidden={recordsAbiertos}><MenuPrincipal inicial={config} modoInicial={modo} regresoCircuitos={sesion.regresoCircuitos} comenzar={comenzar} abrirRecords={()=>setRecordsAbiertos(true)}/></div>
+       {recordsAbiertos&&<Records circuitoInicial={config.circuito} volver={()=>setRecordsAbiertos(false)}/>}</>}
   </main><PiePagina/>
+  {avisoRecord&&!enCarrera&&<div className="records-aviso" role="status"><span>✓ {avisoRecord}</span><button type="button" aria-label="Cerrar aviso de récord" onClick={()=>setAvisoRecord('')}>×</button></div>}
  </div>;
 }
