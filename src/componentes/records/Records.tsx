@@ -12,8 +12,8 @@ import '../../estilos/records.css';
 type Vista='vueltas'|'campeonatos'|'historial';
 type Datos =
  | {vista:'vueltas';uid:string;filas:Publicado<RecordVuelta>[];propio:Publicado<RecordVuelta>|null}
- | {vista:'campeonatos';uid:string;filas:Publicado<RecordCampeonato>[];propio:Publicado<RecordCampeonato>|null}
- | {vista:'historial';uid:string;filas:Publicado<RecordCampeonato>[];cursor:CursorHistorial|undefined};
+ | {vista:'campeonatos';uid:string;filas:Publicado<RecordCampeonato>[];propio:Publicado<RecordCampeonato>|null;omitidos:number}
+ | {vista:'historial';uid:string;filas:Publicado<RecordCampeonato>[];cursor:CursorHistorial|undefined;omitidos:number};
 const fechaFmt=new Intl.DateTimeFormat('es-EC',{day:'2-digit',month:'short',year:'numeric'});
 const horaFmt=new Intl.DateTimeFormat('es-EC',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 const fecha=(ms:number)=>fechaFmt.format(ms)+' · '+horaFmt.format(ms);
@@ -84,14 +84,14 @@ export default function Records({circuitoInicial,volver}:{circuitoInicial:IdEsce
   try {
    const api=await import('../../servicios/records/firebase');
    const r=await api.consultarHistorial(actual.cursor);
-   setDatos(d=>d===actual?{...actual,filas:[...actual.filas,...r.filas],cursor:r.cursor}:d);
+   setDatos(d=>d===actual?{...actual,filas:[...actual.filas,...r.filas],omitidos:actual.omitidos+r.omitidos,cursor:r.cursor}:d);
   }catch(e){setError(mensajeErrorRecords(e));}
   finally{setMas(false);}
  }
  const filas=datos?.vista===vista?datos.filas:[];
  const propio=datos?.vista===vista&&datos.vista!=='historial'?datos.propio:null;
  const fueraTop=!!propio&&!filas.some(r=>r.uid===propio.uid);
- const titulo=vista==='vueltas'?'Top 10 · Vuelta rápida':vista==='campeonatos'?'Top 10 · Mejores campeonatos':'Mis campeonatos en el podio';
+ const titulo=vista==='vueltas'?'Top 10 · Vuelta rápida':vista==='campeonatos'?'Top 10 · Campeonatos':'Mis campeonatos en el podio';
  return <section className="records-pantalla">
   <header className="seleccion-cabecera">
    <span className="seleccion-marca">CAMILUS <em>GP</em></span>
@@ -104,16 +104,16 @@ export default function Records({circuitoInicial,volver}:{circuitoInicial:IdEsce
    <button type="button" aria-pressed={tab==='campeonatos'} onClick={()=>setTab('campeonatos')}><Trophy size={19}/> Campeonatos</button>
   </div>
   {tab==='vueltas'?<div className="records-filtros"><label htmlFor="records-circuito">Circuito<select id="records-circuito" value={circuito} onChange={e=>setCircuito(e.target.value as IdEscenario)}>{CATALOGO_CIRCUITOS.map(c=><option key={c.id} value={c.id}>{ESCENARIOS[c.id].nombre}</option>)}</select></label><span>{ESCENARIOS[circuito].oficial?'Competición':'Callejero'} · {(ESCENARIOS[circuito].longitud/100000).toFixed(2)} km</span></div>:
-   <div className="records-filtros"><div><strong>4 Grandes Premios · 100 puntos máximos</strong><p>Solo resultados finales del podio</p></div><div className="records-filtro-historial" role="group" aria-label="Tipo de ranking"><button type="button" aria-pressed={!historial} onClick={()=>setHistorial(false)}>Ranking global</button><button type="button" aria-pressed={historial} onClick={()=>setHistorial(true)}>Mis podios</button></div></div>}
+   <div className="records-filtros"><div><strong>4 Grandes Premios · 100 puntos máximos</strong><p>Cada podio es un resultado independiente</p></div><div className="records-filtro-historial" role="group" aria-label="Tipo de ranking"><button type="button" aria-pressed={!historial} onClick={()=>setHistorial(false)}>Ranking global</button><button type="button" aria-pressed={historial} onClick={()=>setHistorial(true)}>Mis podios</button></div></div>}
   {cola.cantidad>0&&<div className="records-estado records-pendiente" role="status"><CloudUpload size={19}/><div><strong>{cola.cantidad} {cola.cantidad===1?'resultado pendiente':'resultados pendientes'} de sincronización</strong><p>{cola.sincronizando?'Publicando en Firebase…':cola.error??'Se publicarán al recuperar la conexión.'}{!cola.persistente?' El navegador no permite guardar la cola; no cierres esta página.':''}</p></div></div>}
   {!firebaseConfigurado?<div className="records-estado" role="status"><AlertCircle size={22}/><div><strong>Firebase pendiente de configuración</strong><p>La competición sigue disponible. Completa VITE_FIREBASE_API_KEY en .env.local y vuelve a compilar para ver y publicar los récords.</p></div></div>:
     error?<div className="records-estado" role="alert"><AlertCircle size={22}/><div><strong>No se pudo consultar el ranking</strong><p>{error}</p></div><button className="seleccion-boton" onClick={()=>actualizar(n=>n+1)}>Reintentar</button></div>:
     cargando?<div className="records-estado" role="status"><RefreshCw className="records-girando" size={22}/><div><strong>Consultando récords…</strong><p>Conectando con Firebase.</p></div></div>:null}
   {filas.length>0&&<Destacado r={filas[0]} vista={vista}/>}
   <div className="records-lista">
-   <div className="records-lista-cabecera"><h2>{titulo}</h2><span>{vista==='vueltas'?'Menor tiempo primero':vista==='historial'?'Más recientes primero':'Mayor puntaje primero'}</span></div>
+   <div className="records-lista-cabecera"><h2>{titulo}</h2><span>{vista==='vueltas'?'Menor tiempo primero':vista==='historial'?(datos?.vista==='historial'?filas.length+' '+(datos.cursor?'podios cargados':'podios'):'Más recientes primero'):'Mayor puntaje primero'}</span></div>
    {filas.length>0&&datos?<><div className="records-fila records-columnas" aria-hidden="true"><span>{vista==='historial'?'N.º':'Ranking'}</span><span>Piloto / escudería</span><span>{vista==='vueltas'?'Tiempo':'Puntos'}</span><span>{vista==='vueltas'?'Modo':'Pos. final'}</span><span>Fecha y hora</span></div>
-    {filas.map((r,i)=><div key={'campeonatoId' in r?r.campeonatoId:r.uid} className={'records-fila '+(r.uid===datos.uid?'records-fila-tu':'')}>
+    {filas.map((r,i)=><div key={'campeonatoId' in r?r.uid+':'+r.campeonatoId:r.uid} className={'records-fila '+(r.uid===datos.uid?'records-fila-tu':'')}>
      <span className={'records-puesto puesto-'+(i+1)}>{vista==='historial'?i+1:'#'+(i+1)}</span>
      <Identidad r={r} uid={datos.uid}/>
      <span className="records-valor">{'tiempoMs' in r?formatearMilisegundos(r.tiempoMs):<>{r.puntos} <small>PTS</small></>}</span>
@@ -122,7 +122,9 @@ export default function Records({circuitoInicial,volver}:{circuitoInicial:IdEsce
     </div>)}</>:<div className="records-vacio"><Trophy size={28}/><strong>{datos?'Aún no hay récords registrados':cargando?'Cargando clasificación…':'Ranking sin datos disponibles'}</strong><p>{datos?(vista==='historial'?'Tus campeonatos finalizados en el podio aparecerán aquí.':'Completa una carrera válida o un campeonato en el podio y publica tu resultado.'): 'No se muestran resultados inventados ni simulados.'}</p></div>}
    {datos?.vista==='historial'&&datos.cursor&&<div className="records-mas"><button className="seleccion-boton" disabled={mas} onClick={()=>void cargarMas()}>{mas?'Cargando…':'Ver más podios'}</button></div>}
   </div>
+  {datos&&datos.vista===vista&&datos.vista!=='vueltas'&&datos.omitidos>0&&<div className="records-estado" role="status"><AlertCircle size={20}/><div><strong>{datos.omitidos} {datos.omitidos===1?'registro no visible':'registros no visibles'}</strong><p>Se encontraron documentos con campos incompletos o inválidos. Se conservan en Firebase; no se han eliminado ni modificado.</p></div></div>}
   {fueraTop&&propio&&<div className="records-personal"><strong>Tu mejor resultado (fuera del Top 10)</strong><div><Identidad r={propio} uid={propio.uid}/><b>{'tiempoMs' in propio?formatearMilisegundos(propio.tiempoMs):propio.puntos+' pts'}</b><Fecha ms={propio.fechaHora}/></div></div>}
-  <p className="records-nota">{vista==='vueltas'?'Una mejor vuelta válida por piloto y circuito, en cualquiera de los dos modos.':vista==='campeonatos'?'Un mejor campeonato por piloto. Desempates: posición final, victorias y fecha de registro. Los demás podios se conservan en Mis podios.':'Cada campeonato completado en el podio se conserva en tu historial.'} Las fechas se muestran en la zona horaria de tu dispositivo.</p>
+  {datos?.vista==='historial'&&<details className="records-identidad-navegador"><summary>Identificación de este navegador</summary><p>Los podios personales se asocian a este UID de Firebase, no al nombre del piloto.</p><code>{datos.uid}</code></details>}
+  <p className="records-nota">{vista==='vueltas'?'Una mejor vuelta válida por piloto y circuito, en cualquiera de los dos modos.':vista==='campeonatos'?'Todos los podios compiten por el Top 10, incluso varios del mismo piloto. Desempates: posición final, victorias y fecha de registro.':'Cada campeonato completado en el podio se conserva en tu historial.'} Las fechas se muestran en la zona horaria de tu dispositivo.</p>
  </section>;
 }

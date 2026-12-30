@@ -40,19 +40,26 @@ export default function App() {
   void sincronizarRecords();
   return ()=>{desuscribir();window.removeEventListener('online',online);if(timeoutAviso.current)clearTimeout(timeoutAviso.current);};
  },[]);
- // El motor informa la mejor vuelta, sin modificar conducción ni reparaciones.
- const guardarVuelta=useCallback((carrera:EstadisticasCarrera)=>{
-  const dato=extraerVuelta(carrera,config.circuito,modo);
-  if(dato)encolarRecord({tipo:'vuelta',dato});
- },[config.circuito,modo]);
- useEffect(()=>{
-  if(sesion.vista!=='clasificacion'&&sesion.vista!=='calendario')return;
-  const c=sesion.campeonato;
+ // Guardar al terminar el cuarto GP, antes de cualquier ceremonia o navegación.
+ // El ID estable del campeonato permite repetir la llamada sin duplicar el podio.
+ const guardarPodio=useCallback((c:Campeonato)=>{
   if(c.resultados.length!==TOTAL_GP||campeonatosRegistrados.current.has(c.id))return;
-  campeonatosRegistrados.current.add(c.id);
   const dato=extraerCampeonato(c);
   if(dato)encolarRecord({tipo:'campeonato',dato});
- },[sesion]);
+  campeonatosRegistrados.current.add(c.id);
+ },[]);
+ const guardarResultado=useCallback((carrera:EstadisticasCarrera)=>{
+  const dato=extraerVuelta(carrera,config.circuito,modo);
+  if(dato)encolarRecord({tipo:'vuelta',dato});
+  if(sesion.vista==='carrera'&&sesion.campeonato&&carrera.finalizada){
+   const actual=sesion.campeonato;
+   const registrado=registrarGP(actual,actual.resultados.length,config.circuito,carrera);
+   if(registrado!==actual)guardarPodio(registrado);
+  }
+ },[config.circuito,modo,sesion,guardarPodio]);
+ useEffect(()=>{
+  if(sesion.vista==='clasificacion'||sesion.vista==='calendario')guardarPodio(sesion.campeonato);
+ },[sesion,guardarPodio]);
 
  function comenzar(c:ConfiguracionPartida, calendario?:readonly IdEscenario[]) {
   setAvisoRecord('');
@@ -88,6 +95,7 @@ export default function App() {
    const registrar=carrera.finalizada?registrarGP:registrarAbandonoGP;
    const registrado=registrar(actual,actual.resultados.length,config.circuito,carrera);
    if(registrado===actual)return;
+   guardarPodio(registrado);
    setConfig(c=>({...c,...audio}));
    setSesion(s=>s===sesion?{vista:'calendario',campeonato:registrado}:s);
    return;
@@ -103,6 +111,7 @@ export default function App() {
   const indice=actual.resultados.length;
   const registrado=registrarGP(actual,indice,config.circuito,carrera);
   if(registrado===actual)return;
+  guardarPodio(registrado);
   setConfig(c=>({...c,...audio}));
   // La identidad de la sesión impide duplicar un resultado ante eventos repetidos.
   setSesion(s=>s===sesion?{vista:carrera.descalificada?'calendario':'clasificacion',campeonato:registrado}:s);
@@ -122,7 +131,7 @@ export default function App() {
  useEffect(()=>{window.scrollTo(0,0);},[sesion.vista,recordsAbiertos]);
  return <div className={`app-gp flex min-h-screen flex-col bg-slate-900 ${enCarrera?'app-en-carrera':'app-en-menu'}`}>
   <main className="contenido-app mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-   {sesion.vista==='carrera'?<PantallaCarrera key={sesion.campeonato?'gp-'+sesion.campeonato.resultados.length:'simple'} volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volverDesdeCarrera} onResultado={guardarVuelta} avisoRecord={avisoRecord}
+   {sesion.vista==='carrera'?<PantallaCarrera key={sesion.campeonato?'gp-'+sesion.campeonato.resultados.length:'simple'} volumenInicial={config.volumen} silencioInicial={config.silencio} onVolver={volverDesdeCarrera} onResultado={guardarResultado} avisoRecord={avisoRecord}
     campeonato={sesion.campeonato?{numero:sesion.campeonato.resultados.length+1,total:TOTAL_GP,onFinalizar:finalizarGP}:undefined}/>:
     sesion.vista==='clasificacion'?<ClasificacionCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onVolver={volver}/>:
      sesion.vista==='calendario'?<CalendarioCampeonato campeonato={sesion.campeonato} onSiguiente={siguiente} onClasificacion={()=>setSesion({vista:'clasificacion',campeonato:sesion.campeonato})} onFinalizar={terminarTorneo}/>:

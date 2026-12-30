@@ -53,6 +53,13 @@ service cloud.firestore {
       allow list: if propio(uid) && request.query.limit <= 25;
       allow create: if propio(uid) && campeonato(request.resource.data, uid, id);
     }
+    // Grupo de colecciones de podios: ranking público entre jugadores autenticados.
+    // Cada documento sigue siendo inmutable y solo puede crearlo su propietario.
+    // El nombre de colección 'podios' se reserva para los resultados publicados del juego.
+    match /{ruta=**}/podios/{id} {
+      allow list: if autenticado() && request.query.limit <= 10;
+    }
+    // Compatibilidad con la versión 2.20.0; el ranking global nuevo usa el historial.
     match /ranking_campeonatos/{uid} {
       allow get: if propio(uid);
       allow list: if autenticado() && request.query.limit <= 10;
