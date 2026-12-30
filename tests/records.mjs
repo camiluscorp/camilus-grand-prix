@@ -34,7 +34,7 @@ try{
  const record=extraerVuelta(fin,'ambato','simple');
  assert.ok(record);assert.ok(vueltaValida(record));
  assert.equal(record.tiempoMs,55000);assert.equal(record.piloto,'Junior');
- assert.equal(record.modo,'simple');assert.equal(record.version,'2.20.0');
+ assert.equal(record.modo,'simple');assert.equal(record.version,'2.20.1');
  assert.ok(record.fechaHora>=antes&&record.fechaHora<=Date.now());
  assert.equal(formatearMilisegundos(record.tiempoMs),'00:55.000');
  assert.equal(extraerVuelta(carrera('ambato',1,1,true),'ambato','simple'),null);
@@ -50,6 +50,7 @@ try{
  assert.equal(pendientes.length,1);assert.equal(pendientes[0].dato.modo,'campeonato');
  pendientes=combinarPendientes(pendientes,{tipo:'vuelta',dato:champLap});
  assert.equal(pendientes.length,2);
+ const {conservarPodio,restaurarPendientesPodio}=await load('servicios/records/respaldo');
  let previo;
  for(const puesto of [1,2,3,4]){
   let c=crearCampeonato(base,calendario);
@@ -69,6 +70,18 @@ try{
   assert.ok(!campeonatoValido({...dato,calendario:['ambato','ambato','quito','tena']}));
  }
  assert.equal(pendientes.length,5);
+ // Simular pérdida de la cola compartida al recargar; el respaldo independiente rescata
+ // los tres campeonatos. Los confirmados no se vuelven a publicar.
+ const map=new Map();
+ const storage={get length(){return map.size;},key:i=>[...map.keys()][i]??null,getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const podios=pendientes.filter(p=>p.tipo==='campeonato');
+ for(const r of podios)assert.ok(conservarPodio(r.dato,'pendiente',storage));
+ assert.equal(restaurarPendientesPodio([],storage).length,3);
+ assert.ok(conservarPodio(podios[0].dato,'publicado',storage));
+ assert.equal(restaurarPendientesPodio(podios,storage).length,2);
+ assert.equal(restaurarPendientesPodio([],storage).length,2);
+ assert.ok(conservarPodio(podios[0].dato,'pendiente',storage));
+ assert.equal(restaurarPendientesPodio([],storage).length,2);
  assert.ok(mejoraCampeonato({puntos:79,posicion:2,victorias:1},{puntos:78,posicion:1,victorias:3}));
  assert.ok(!mejoraCampeonato({puntos:79,posicion:2,victorias:1},{puntos:79,posicion:1,victorias:1}));
  assert.ok(mejoraCampeonato({puntos:79,posicion:1,victorias:2},{puntos:79,posicion:1,victorias:1}));

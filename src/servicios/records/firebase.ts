@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, collection, query, orderBy, limit, startAfter, getDocsFromServer, getDocFromServer, runTransaction, serverTimestamp, Timestamp,
+import { getFirestore, connectFirestoreEmulator, doc, collection, collectionGroup, query, orderBy, limit, startAfter, getDocsFromServer, getDocFromServer, runTransaction, serverTimestamp, Timestamp,
  type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { firebaseConfig, firebaseConfigurado, usarEmuladores } from './configuracion';
 import { mejoraVuelta, mejoraCampeonato, vueltaValida, campeonatoValido, type RecordVuelta, type RecordCampeonato, type RegistroPendiente, type Publicado } from './modelos';
@@ -71,12 +71,14 @@ export async function consultarVueltas(circuito:IdEscenario){
 }
 export async function consultarCampeonatos(){
  const {db,uid}=await conectar();
- const ruta=collection(db,'ranking_campeonatos');
+ // Los historiales ya contienen un documento inmutable por campeonato desde 2.20.0.
+ // Una consulta de grupo incorpora todos esos resultados sin copiar, migrar ni sobrescribir.
  const [ranking,propio]=await Promise.all([
-  getDocsFromServer(query(ruta,orderBy('puntos','desc'),orderBy('posicion','asc'),orderBy('victorias','desc'),orderBy('registradoEn','asc'),limit(10))),
-  getDocFromServer(doc(ruta,uid)),
+  getDocsFromServer(query(collectionGroup(db,'podios'),orderBy('puntos','desc'),orderBy('posicion','asc'),orderBy('victorias','desc'),orderBy('registradoEn','asc'),limit(10))),
+  getDocFromServer(doc(db,'ranking_campeonatos',uid)),
  ]);
- return {uid,filas:filas(ranking.docs,campeonatoValido),propio:leer(propio.data(),campeonatoValido)};
+ const registros=filas(ranking.docs,campeonatoValido);
+ return {uid,filas:registros,propio:leer(propio.data(),campeonatoValido),omitidos:ranking.size-registros.length};
 }
 export type CursorHistorial=QueryDocumentSnapshot<DocumentData,DocumentData>;
 export async function consultarHistorial(cursor?:CursorHistorial){
@@ -84,5 +86,6 @@ export async function consultarHistorial(cursor?:CursorHistorial){
  const ruta=collection(db,'historial_campeonatos',uid,'podios');
  const orden=orderBy('fechaHora','desc');
  const respuesta=await getDocsFromServer(cursor?query(ruta,orden,startAfter(cursor),limit(25)):query(ruta,orden,limit(25)));
- return {uid,filas:filas(respuesta.docs,campeonatoValido),cursor:respuesta.docs.length===25?respuesta.docs.at(-1):undefined};
+ const registros=filas(respuesta.docs,campeonatoValido);
+ return {uid,filas:registros,omitidos:respuesta.size-registros.length,cursor:respuesta.docs.length===25?respuesta.docs.at(-1):undefined};
 }
